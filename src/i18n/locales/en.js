@@ -8,7 +8,7 @@ export default {
     not_authenticated: 'Your session has expired. Please log in again.',
     invalid_credentials: 'Email or password is incorrect.',
     invalid_refresh_token: 'Your session has expired. Please log in again.',
-    invalid_token: 'This link has expired. Please request a new one.',
+    invalid_token: 'This link has expired or has already been used. Please request a new one.',
     incorrect_password: 'Your current password is incorrect.',
     email_taken: 'This email is already registered.',
     already_verified: 'This account is already verified.',
@@ -17,13 +17,19 @@ export default {
     not_found: 'We couldn\'t find what you were looking for.',
     validation_error: 'Some fields need fixing. Please check your input.',
     rate_limited: 'Too many attempts. Try again in {seconds} s.',
+    too_many_login_attempts: 'Too many failed login attempts for this email. Try again in 15 minutes, or reset your password.',
+    too_many_reset_requests: 'Too many reset requests for this email. Try again in an hour, and check your inbox for a link already sent.',
     method_not_allowed: 'That action isn\'t supported.',
     internal_error: 'Something went wrong. Please try again.',
+    bad_gateway: 'A service we depend on isn\'t responding. Please try again.',
+    payment_gateway_unavailable: 'PayPal isn\'t responding right now. Nothing was charged or reserved; please try again.',
     invalid_image: 'That image can’t be used. Upload a JPEG, PNG, GIF or WebP file under 5 MB.',
     bad_request: 'That request couldn\'t be completed.',
     conflict: 'That conflicts with existing data.',
     rule_violation: 'That isn\'t allowed by the current settings.',
     insufficient_stock: 'There isn\'t enough stock left for that quantity.',
+    product_unavailable: 'An item in your cart is no longer available. Review your cart and try again.',
+    category_in_use: 'This category still has products. Move them to another category before deleting it.',
     cart_empty: 'Your cart is empty.',
     address_not_found: 'We couldn\'t find your shipping address. Please check it in Account Settings.',
     amount_mismatch: 'Prices changed since you started checkout. Review the new total and confirm again.',
@@ -53,6 +59,7 @@ export default {
     entries_not_ended: 'Entries haven\'t closed yet, so the draw can\'t run.',
     order_already_shipped: 'This order has already shipped.',
     order_cancelled: 'This order was cancelled.',
+    order_not_paid: 'This order hasn\'t been paid, so it can\'t be shipped.',
     invalid_shipping_transition: 'The shipping status can\'t change from its current state.',
     ticket_type_concert_mismatch: 'That ticket type doesn\'t belong to this event.',
     product_detail_kind_conflict: 'This product already has details of a different kind.',
@@ -164,6 +171,7 @@ export default {
     previous: 'Previous',
     next: 'Next',
     pageLabel: 'Page {page}',
+    pageOfLabel: 'Page {page} of {total}',
     actions: 'Actions'
   },
 
@@ -358,14 +366,18 @@ export default {
     successTitle: 'Payment successful!',
     successNote: 'PayPal has confirmed your payment.',
     failedTitle: 'Payment couldn\'t be completed',
-    failedNote: 'PayPal didn\'t confirm this payment — nothing was charged.',
+    failedNote: 'PayPal didn\'t confirm this payment, or the item is no longer available. Nothing was charged.',
     missingToken: 'We couldn\'t find your PayPal payment details.',
+    unconfirmedTitle: 'We couldn\'t confirm your payment',
+    unconfirmedNote: 'We lost contact while confirming this payment with PayPal, so it may or may not have gone through. Check History before trying again.',
+    processingTitle: 'Your payment is being processed',
+    processingNote: 'PayPal accepted this payment but hasn\'t completed it yet, so it may still go through. Your order stays pending until it does. Please don\'t pay again; check History later.',
     viewDetails: 'View details'
   },
 
   paypalCancel: {
     title: 'Payment cancelled',
-    note: 'You cancelled before approving on PayPal, so nothing was charged. Your order is saved as pending — check History for its status, or start over.'
+    note: 'You cancelled before approving on PayPal, so nothing was charged and this checkout was cancelled. You can start over at any time.'
   },
 
   history: {
@@ -505,6 +517,7 @@ export default {
     noAccount: 'Don\'t have an account?',
     register: 'Register',
     forgotPassword: 'Forgot password?',
+    resetPasswordLink: 'Reset your password',
     successMessage: 'Welcome back, {name}!'
   },
 
@@ -619,6 +632,7 @@ export default {
   },
 
   ticketPurchase: {
+    viewLotteryEntry: 'View your entry',
     lotteryEntry: 'Lottery entry',
     directSaleCheckout: 'Buy tickets',
     getTickets: 'Get tickets',
@@ -936,13 +950,15 @@ export default {
     noResults: 'No products yet.',
     searchPlaceholder: 'Search products, categories…',
     noSearchResults: 'No products match that search.',
-    viewSales: 'Sales'
+    viewSales: 'Sales',
+    confirmDeactivate: 'Deactivate {name}? It leaves the store and every fan\'s cart. Order history is kept, and you can reactivate it later.'
   },
 
   managerProductForm: {
     backToProducts: 'Back to products',
     addTitle: 'Add product',
     editTitle: 'Edit product',
+    inactiveNote: 'This product is deactivated, so it isn\'t in the store. Edits are saved, but fans won\'t see them until it\'s reactivated.',
     selectCategoryPlaceholder: 'Select a category…',
     errorRequired: 'Name, category and description are required.',
     priceLocked: 'Price can only be set when a product is created — ask an admin to change it.',
@@ -1014,7 +1030,9 @@ export default {
     total: 'Total',
     status: 'Status',
     noResults: 'No orders yet for this company.',
-    statusPending: 'Pending',
+    // order.status 'pending' = payment never captured (e.g. an abandoned
+    // PayPal checkout), not something waiting on the manager.
+    statusPending: 'Awaiting payment',
     statusConfirmed: 'Confirmed',
     statusCancelled: 'Cancelled',
     shippingStatus: 'Shipping',

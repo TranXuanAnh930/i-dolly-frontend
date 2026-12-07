@@ -8,7 +8,7 @@ export default {
     not_authenticated: 'セッションの有効期限が切れました。もう一度ログインしてください。',
     invalid_credentials: 'メールアドレスまたはパスワードが正しくありません。',
     invalid_refresh_token: 'セッションの有効期限が切れました。もう一度ログインしてください。',
-    invalid_token: 'このリンクの有効期限が切れています。新しいリンクをリクエストしてください。',
+    invalid_token: 'このリンクは有効期限が切れているか、すでに使用されています。新しいリンクをリクエストしてください。',
     incorrect_password: '現在のパスワードが正しくありません。',
     email_taken: 'このメールアドレスはすでに登録されています。',
     already_verified: 'このアカウントはすでに認証済みです。',
@@ -17,13 +17,19 @@ export default {
     not_found: 'お探しの情報が見つかりませんでした。',
     validation_error: '入力内容に誤りがあります。ご確認ください。',
     rate_limited: '操作回数が多すぎます。{seconds}秒後にもう一度お試しください。',
+    too_many_login_attempts: 'このメールアドレスでのログイン失敗が多すぎます。15分後にもう一度お試しいただくか、パスワードを再設定してください。',
+    too_many_reset_requests: 'このメールアドレスへの再設定リクエストが多すぎます。1時間後にもう一度お試しください。すでに届いているメールもご確認ください。',
     method_not_allowed: 'この操作はサポートされていません。',
     internal_error: '問題が発生しました。もう一度お試しください。',
+    bad_gateway: '連携先のサービスが応答していません。もう一度お試しください。',
+    payment_gateway_unavailable: 'PayPalが現在応答していません。請求や予約は発生していません。もう一度お試しください。',
     invalid_image: 'この画像は使用できません。5MB以下のJPEG・PNG・GIF・WebP形式の画像をアップロードしてください。',
     bad_request: 'この操作は完了できませんでした。',
     conflict: '既存のデータと競合しています。',
     rule_violation: '現在の設定ではこの操作は許可されていません。',
     insufficient_stock: '在庫が不足しています。数量を減らしてお試しください。',
+    product_unavailable: 'カート内の商品が現在ご購入いただけません。カートをご確認のうえ、もう一度お試しください。',
+    category_in_use: 'このカテゴリーにはまだ商品があります。削除する前に、商品を別のカテゴリーへ移動してください。',
     cart_empty: 'カートが空です。',
     address_not_found: '配送先住所が見つかりませんでした。アカウント設定をご確認ください。',
     amount_mismatch: 'お手続き中に価格が変更されました。新しい合計金額をご確認のうえ、もう一度確定してください。',
@@ -53,6 +59,7 @@ export default {
     entries_not_ended: '応募受付が終了していないため、抽選を実行できません。',
     order_already_shipped: 'この注文はすでに発送済みです。',
     order_cancelled: 'この注文はキャンセルされています。',
+    order_not_paid: 'この注文は支払いが完了していないため、発送できません。',
     invalid_shipping_transition: '現在の配送ステータスからは変更できません。',
     ticket_type_concert_mismatch: 'この券種はこのイベントのものではありません。',
     product_detail_kind_conflict: 'この商品にはすでに別の種類の詳細情報があります。',
@@ -164,6 +171,7 @@ export default {
     previous: '前へ',
     next: '次へ',
     pageLabel: '{page}ページ目',
+    pageOfLabel: '{page} / {total}ページ',
     actions: '操作'
   },
 
@@ -358,14 +366,18 @@ export default {
     successTitle: 'お支払いが完了しました！',
     successNote: 'PayPalにて決済が承認されました。',
     failedTitle: 'お支払いを完了できませんでした',
-    failedNote: 'PayPalで決済が確認できませんでした — 請求は発生していません。',
+    failedNote: 'PayPalで決済が確認できなかったか、商品がすでにご購入いただけない状態です。請求は発生していません。',
     missingToken: 'PayPalの決済情報が見つかりませんでした。',
+    unconfirmedTitle: 'お支払いの結果を確認できませんでした',
+    unconfirmedNote: 'PayPalでの決済確認中に通信が途切れたため、お支払いが完了したかどうか確認できません。もう一度お試しになる前に、履歴をご確認ください。',
+    processingTitle: 'お支払いを処理しています',
+    processingNote: 'PayPalはこのお支払いを受け付けましたが、まだ完了していません。完了するまでご注文は保留中のままです。もう一度お支払いにならず、後ほど履歴をご確認ください。',
     viewDetails: '詳細を見る'
   },
 
   paypalCancel: {
     title: 'お支払いがキャンセルされました',
-    note: 'PayPalでの承認前にキャンセルされたため、請求は発生していません。ご注文は保留中として保存されています — 履歴でステータスをご確認いただくか、最初からやり直してください。'
+    note: 'PayPalでの承認前にキャンセルされたため、請求は発生しておらず、この購入手続きはキャンセルされました。いつでも最初からやり直せます。'
   },
 
   history: {
@@ -505,6 +517,7 @@ export default {
     noAccount: 'アカウントをお持ちでない方は',
     register: '新規登録',
     forgotPassword: 'パスワードをお忘れですか？',
+    resetPasswordLink: 'パスワードを再設定する',
     successMessage: 'おかえりなさい、{name}さん！'
   },
 
@@ -619,6 +632,7 @@ export default {
   },
 
   ticketPurchase: {
+    viewLotteryEntry: '応募内容を見る',
     lotteryEntry: '抽選応募',
     directSaleCheckout: 'チケット購入（先着販売）',
     getTickets: 'チケットを取得',
@@ -936,13 +950,15 @@ export default {
     noResults: '商品はまだありません。',
     searchPlaceholder: '商品名・カテゴリーで検索…',
     noSearchResults: '該当する商品が見つかりません。',
-    viewSales: '販売履歴'
+    viewSales: '販売履歴',
+    confirmDeactivate: '{name}を無効化しますか？ストアと全ファンのカートから外れます。注文履歴は保持され、後で再有効化できます。'
   },
 
   managerProductForm: {
     backToProducts: '商品一覧へ戻る',
     addTitle: '商品を追加',
     editTitle: '商品を編集',
+    inactiveNote: 'この商品は無効化されているため、ストアに表示されていません。編集内容は保存されますが、再有効化するまでファンには表示されません。',
     selectCategoryPlaceholder: 'カテゴリーを選択…',
     errorRequired: '名前・カテゴリー・説明は必須です。',
     priceLocked: '価格は商品作成時のみ設定できます — 変更が必要な場合は管理者に依頼してください。',
@@ -1014,7 +1030,7 @@ export default {
     total: '合計',
     status: 'ステータス',
     noResults: 'この会社の注文はまだありません。',
-    statusPending: '保留中',
+    statusPending: '支払い待ち',
     statusConfirmed: '確定',
     statusCancelled: 'キャンセル済み',
     shippingStatus: '配送状況',
