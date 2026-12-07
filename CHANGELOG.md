@@ -1,0 +1,62 @@
+# Changelog
+
+English | [日本語](CHANGELOG_JP.md)
+
+The frontend's version is `version` in `package.json`; releases follow the backend's numbers
+(`i-dolly-backend/CHANGELOG.md`). Work lands on `develop`, and a release is one commit on `main`
+named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `release` commits on
+`main`.
+
+**To cut a release:** move the items under *Unreleased* into a new section, set `version` in
+`package.json` (and the two root entries in `package-lock.json`), then merge to `main` with the
+`release X.Y.Z` commit.
+
+## Unreleased
+
+Nothing yet.
+
+## 1.5.0 — 2026-12-07
+
+**Upgrading:** needs backend 1.5.0. Deploy the backend first. Backend bug numbers below refer to
+`i-dolly-backend/docs/bugs.md`.
+
+### Accounts
+
+- **Changing the password keeps you signed in (#18).** The request is sent with credentials and
+  the page stores the new access token and refresh cookie the backend returns; other devices are
+  signed out.
+- **Reset links and limits (#19, #7, #35).** A used or outdated reset link shows a clear message;
+  the per-email login lockout (`too_many_login_attempts`, with a reset-password link) and the
+  reset-request limit (`too_many_reset_requests`) have their own messages.
+
+### Store and orders
+
+- **Deactivated products (#2).** The manager and admin products pages show a status column and
+  Deactivate/Reactivate instead of Delete; the edit form notes an inactive product; Add to cart on
+  a product that was deactivated meanwhile shows "not found"; checkout handles
+  `product_unavailable` by refetching the cart.
+- **Order item names (#34).** Order details show each item's name from the order itself, so a
+  deactivated product no longer appears as "Unknown product".
+- **Unpaid orders (#26).** The manager orders page labels an unpaid order "Awaiting payment",
+  hides Ship on it, and explains `order_not_paid`.
+- **Real page totals (#23).** The manager orders and sales pages use the real total `count`, so
+  "Next" is disabled exactly on the last page.
+
+### Tickets and PayPal
+
+- **Backing out on PayPal (#12, #27).** The PayPal cancel page cancels the checkout, so the fan
+  isn't locked out of buying again, and History is refreshed.
+- **Failed, pending and unknown captures (#31, #33, #32, #8).** A failed capture explains that
+  nothing was charged and refreshes History; a capture PayPal hasn't settled yet shows "being
+  processed" and asks the fan not to pay again; a lost connection during capture no longer claims
+  nothing was charged.
+- **PayPal unavailable at checkout (#36).** A `502 payment_gateway_unavailable` gets its own
+  message; the cart is unchanged.
+- **Lottery entry blocks direct sale.** With a pending or won lottery entry for a concert, its
+  direct-sale tiers are blocked at selection with a link to the entry, instead of failing at the
+  last step; the entries are refetched so a lost draw doesn't keep blocking.
+
+### Tests
+
+- Playwright suites: mocked end-to-end tests for every item above (`e2e/`, 49 tests) and live
+  tests against a real backend (`e2e/live/`).
