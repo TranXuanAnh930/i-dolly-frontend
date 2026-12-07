@@ -388,8 +388,10 @@ export default {
   created () {
     if (this.$currentUser.name) this.form.name = this.$currentUser.name
     if (this.$currentUser.email) this.form.email = this.$currentUser.email
-    // Cached app-wide (Header loads it too); a no-op for non-fans.
-    useLotteryEntriesStore().fetchAll()
+    // Forced: the store is cached app-wide (the header loads it on boot), and an entry's
+    // status changes at the draw, so a cached "pending" could wrongly block a fan who lost.
+    // A no-op for non-fans.
+    useLotteryEntriesStore().fetchAll({ force: true })
   },
 
   methods: {
