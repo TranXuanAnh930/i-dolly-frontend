@@ -13,7 +13,12 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
-Nothing yet.
+- **CI:** `.github/workflows/test.yml` runs lint, unit tests, the build and the mocked Playwright
+  suite on every push and pull request to `main` and `develop`.
+- **Tests:** unit tests for the cart, orders, tickets and lottery-entry stores (fan-only fetching,
+  caching, shared requests, per-line tax, guest storage), the tax amount matching the backend's
+  rounding, stock and label helpers, date formats in both locales, and en/ja translation keys
+  being identical (105 unit tests, up from 49).
 
 ## 1.5.0 — 2026-12-07
 
