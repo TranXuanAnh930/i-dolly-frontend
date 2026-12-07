@@ -4,9 +4,9 @@
   <div v-else class="paypal-return-page">
     <div class="wrapper content">
       <div class="confirmation" :class="{ 'confirmation--declined': outcome === 'failed' }">
-        <div class="confirmation__badge" :class="{ 'confirmation__badge--declined': outcome === 'failed', 'confirmation__badge--unconfirmed': outcome === 'unconfirmed' }">
+        <div class="confirmation__badge" :class="{ 'confirmation__badge--declined': outcome === 'failed', 'confirmation__badge--unconfirmed': outcome === 'unconfirmed' || outcome === 'processing' }">
           <template v-if="outcome === 'failed'">&times;</template>
-          <template v-else-if="outcome === 'unconfirmed'">!</template>
+          <template v-else-if="outcome === 'unconfirmed' || outcome === 'processing'">!</template>
           <template v-else>&check;</template>
         </div>
 
@@ -17,6 +17,10 @@
         <template v-else-if="outcome === 'unconfirmed'">
           <h1 class="confirmation__title">{{ $t('paypalReturn.unconfirmedTitle') }}</h1>
           <p class="confirmation__note">{{ $t('paypalReturn.unconfirmedNote') }}</p>
+        </template>
+        <template v-else-if="outcome === 'processing'">
+          <h1 class="confirmation__title">{{ $t('paypalReturn.processingTitle') }}</h1>
+          <p class="confirmation__note">{{ $t('paypalReturn.processingNote') }}</p>
         </template>
         <template v-else>
           <h1 class="confirmation__title confirmation__title--declined">{{ $t('paypalReturn.failedTitle') }}</h1>
@@ -80,7 +84,11 @@ export default {
       const payment = response.data
       this.orderId = payment.order_id
       this.ticketId = payment.ticket_id
-      this.outcome = payment.status === 'success' ? 'success' : 'failed'
+      // 'pending': PayPal took the capture but hasn't settled it (held for
+      // review, backend bugs.md #32). The money may still move and the
+      // order or ticket stays pending, so it is neither a success nor a
+      // failure, and the fan must not be told to pay again.
+      this.outcome = { success: 'success', pending: 'processing' }[payment.status] || 'failed'
 
       // ordersStore/ticketsStore.fetchAll() is a once-per-session cache
       // (see each store's own `if (this.loaded && !force) return`) — it
@@ -94,7 +102,7 @@ export default {
       // it was really just a cache never being told anything changed.
       // A failed capture changes it too: the backend cancels the order or
       // ticket (declined, sold out, short on stock, or taken off sale).
-      if (payment.status === 'success' || payment.status === 'failed') {
+      if (['success', 'failed', 'pending'].includes(payment.status)) {
         if (this.orderId) await useOrdersStore().fetchAll({ force: true })
         if (this.ticketId) await useTicketsStore().fetchAll({ force: true })
       }

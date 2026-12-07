@@ -370,6 +370,8 @@ export default {
     missingToken: 'We couldn\'t find your PayPal payment details.',
     unconfirmedTitle: 'We couldn\'t confirm your payment',
     unconfirmedNote: 'We lost contact while confirming this payment with PayPal, so it may or may not have gone through. Check History before trying again.',
+    processingTitle: 'Your payment is being processed',
+    processingNote: 'PayPal accepted this payment but hasn\'t completed it yet, so it may still go through. Your order stays pending until it does. Please don\'t pay again; check History later.',
     viewDetails: 'View details'
   },
 

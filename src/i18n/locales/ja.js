@@ -370,6 +370,8 @@ export default {
     missingToken: 'PayPalの決済情報が見つかりませんでした。',
     unconfirmedTitle: 'お支払いの結果を確認できませんでした',
     unconfirmedNote: 'PayPalでの決済確認中に通信が途切れたため、お支払いが完了したかどうか確認できません。もう一度お試しになる前に、履歴をご確認ください。',
+    processingTitle: 'お支払いを処理しています',
+    processingNote: 'PayPalはこのお支払いを受け付けましたが、まだ完了していません。完了するまでご注文は保留中のままです。もう一度お支払いにならず、後ほど履歴をご確認ください。',
     viewDetails: '詳細を見る'
   },
 
