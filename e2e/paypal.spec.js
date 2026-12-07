@@ -71,6 +71,27 @@ test.describe('PayPal return page', () => {
     await expect.poll(() => ordersRefetchedAfter(api, 'POST payment/paypal/capture/PG-9')).toBe(true)
   })
 
+  // Backend bugs.md #32: PayPal took the capture but hasn't settled it.
+  for (const [kind, body, refetchKey] of [
+    ['order', { status: 'pending', order_id: 'o-1', ticket_id: null }, 'GET order/fetch_placed_order'],
+    ['ticket', { status: 'pending', order_id: null, ticket_id: 't-1' }, 'GET tickets/mine']
+  ]) {
+    test(`a pending capture (${kind}) says it is processing, not that it failed`, async ({ page }) => {
+      const api = await mockApi(page, {
+        user: users.fan,
+        routes: { 'POST payment/paypal/capture/PG-9': { delay: 300, body } }
+      })
+      await page.goto('/payment/paypal/return?token=PG-9&PayerID=X')
+      await expect(page.getByRole('heading', { name: 'Your payment is being processed' })).toBeVisible()
+      await expect(page.getByText('Please don\'t pay again; check History later.', { exact: false })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Payment couldn\'t be completed' })).toHaveCount(0)
+      await expect(page.getByText('Nothing was charged.', { exact: false })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'View details' })).toBeVisible()
+      const [capture] = api.callsTo('POST payment/paypal/capture/PG-9')
+      await expect.poll(() => api.callsTo(refetchKey).some(call => call.at >= capture.respondedAt)).toBe(true)
+    })
+  }
+
   test('a successful capture still refreshes History', async ({ page }) => {
     const api = await mockApi(page, {
       user: users.fan,
