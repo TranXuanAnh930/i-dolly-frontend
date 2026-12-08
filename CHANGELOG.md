@@ -13,6 +13,10 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **Busy server message (backend #38).** A 503 `server_busy` (the backend queued the request during
+  a traffic spike and nothing was done), or a bare 503 from the platform, shows "The site is very
+  busy right now. Please try again in a moment." instead of the generic error. Purchases are not
+  retried automatically.
 - **CI:** `.github/workflows/test.yml` runs lint, unit tests, the build and the mocked Playwright
   suite on every push and pull request to `main` and `develop`.
 - **Tests:** unit tests for the cart, orders, tickets and lottery-entry stores (fan-only fetching,

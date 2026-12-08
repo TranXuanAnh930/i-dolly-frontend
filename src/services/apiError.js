@@ -20,6 +20,9 @@ export function fallbackCodeForStatus (status) {
   if (status === 409) return 'conflict'
   if (status === 422) return 'validation_error'
   if (status === 429) return 'rate_limited'
+  // The backend's own 503 is server_busy (a traffic spike, nothing was done); a 503 from the
+  // platform in front of it (a deploy, a cold instance) means the same to the user: try again soon.
+  if (status === 503) return 'server_busy'
   if (status >= 500) return 'internal_error'
   if (status >= 400) return 'bad_request'
   return 'unknown'
