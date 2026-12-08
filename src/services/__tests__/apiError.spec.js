@@ -24,7 +24,8 @@ describe('toApiError', () => {
     [429, 'rate_limited', 'Too many requests. Please try again after 312 seconds.'],
     [500, 'internal_error', 'Internal Server Error'],
     [502, 'payment_gateway_unavailable', 'The payment gateway is not responding. Please try again.'],
-    [502, 'bad_gateway', 'Bad Gateway']
+    [502, 'bad_gateway', 'Bad Gateway'],
+    [503, 'server_busy', 'The server is busy. Please try again in a moment.']
   ])('maps a %i %s response', (status, code, detail) => {
     const error = toApiError(httpError(status, { detail, code }))
     expect(error).toBeInstanceOf(ApiError)
@@ -48,6 +49,15 @@ describe('toApiError', () => {
     const error = toApiError(httpError(502, { detail: 'The payment gateway is not responding. Please try again.', code: 'payment_gateway_unavailable' }))
     expect(error.message).toBe(i18n.global.t('errors.payment_gateway_unavailable'))
     expect(error.message).not.toBe(i18n.global.t('errors.internal_error'))
+  })
+
+  it('shows the busy message for the backend\'s 503 and for a bare 503 from the platform', () => {
+    const busy = toApiError(httpError(503, { detail: 'The server is busy. Please try again in a moment.', code: 'server_busy' }))
+    expect(busy.message).toBe('The site is very busy right now. Please try again in a moment.')
+    const platform = toApiError(httpError(503, '<html>Service Unavailable</html>'))
+    expect(platform.message).toBe(busy.message)
+    i18n.global.locale = 'ja'
+    expect(busy.message).toBe('ただいま大変混み合っています。少し時間をおいて再度お試しください。')
   })
 
   it('falls back to a generic rate-limit message when a 429 gives no seconds', () => {
@@ -105,7 +115,7 @@ describe('toApiError', () => {
     [429, 'rate_limited'],
     [500, 'internal_error'],
     [502, 'internal_error'],
-    [503, 'internal_error']
+    [503, 'server_busy']
   ])('derives a code from status %i when the body has none', (status, code) => {
     const error = toApiError(httpError(status, '<html>Bad Gateway</html>'))
     expect(error.code).toBe(code)
