@@ -42,6 +42,7 @@
             <td class="actions">
               <UiRowActions>
                 <router-link :to="{ name: 'console-events-sales', params: { id: concert.id }, query: { title: concert.title } }">{{ $t('managerProducts.viewSales') }}</router-link>
+                <router-link :to="{ name: 'console-events-analytics', params: { id: concert.id }, query: { title: concert.title } }">{{ $t('eventAnalytics.link') }}</router-link>
                 <router-link v-if="$can('event.manage')" :to="{ name: 'console-events-edit', params: { id: concert.id } }">{{ $t('common.edit') }}</router-link>
                 <button v-if="$can('event.manage') && concert.status !== 'cancelled'" type="button" class="danger" @click="cancelEvent(concert)">{{ $t('managerEvents.cancelEvent') }}</button>
               </UiRowActions>

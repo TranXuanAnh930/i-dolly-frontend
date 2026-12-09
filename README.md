@@ -166,6 +166,8 @@ rules the frontend enforces or mirrors — see [`docs/business_logic.md`](docs/b
   own company; an admin picks a company once (kept across pages) and also gets companies (with
   each company's invitations), users, the audit log, and platform products. Each link and action
   shows for the permission it needs. The old `/manager/*` and `/admin/*` URLs redirect here.
+  Each event has an analytics page: headline numbers, sales per day by sale method, and the
+  lottery funnel.
 
 ### Services
 

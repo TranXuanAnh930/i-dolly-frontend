@@ -45,7 +45,8 @@ src/
                        of pages for managers and admins, see §3)
   layout/              index.vue (AppLayout, mounted once for the whole session), Header.vue,
                        Footer.vue
-  components/          shared UI — cards, form primitives (Ui*), icons/, progress-loaders/
+  components/          shared UI — cards, form primitives (Ui*), icons/, progress-loaders/,
+                       analytics/ (the event analytics charts, see §3)
   store/               Pinia stores, one per domain concern — see §4
   services/            one *.service.js per backend router, all extending BaseService — see §5
   router/              routes.js (route table), middlewares.js (guards), index.js (router instance)
@@ -116,6 +117,18 @@ route:
   product (no company, no album/merch detail row, `POST /products/add_product`, offered for
   `platform.catalog`). The events table cancels an event in place (`event.manage`); the lottery
   draw runs from the event's form only, which knows whether every open entry window has closed.
+- **Event analytics.** `console-events-analytics` (`/console/events/:id/analytics`,
+  `console.read`, linked from each events-table row) reads `GET /analytics/concerts/{id}` through
+  `services/analytics/analytics.service.js`: five headline tiles, tickets or revenue per Japan day
+  by sale method (`components/analytics/DailySalesChart.vue`, a stacked bar per day in plain SVG,
+  with a hover/focus tooltip and a table view), and the lottery funnel
+  (`components/analytics/LotteryFunnel.vue`). `utils/analytics.js` shapes the response: days stay
+  `YYYY-MM-DD` strings (a `Date` would shift them by the browser's time zone), and the days
+  without sales between the first and the last are filled with zeros. No chart library: the two
+  series' colours (blue, orange) and the funnel's three blues were checked for colour-blind
+  separation and contrast; the orange is under 3:1 on white, which is why the table view and the
+  legend are always there. The numbers come from the backend's analytics facts, refreshed about
+  every minute, and miss sales from before analytics was switched on: the page says so.
 - The two old console trees' URLs (`/manager/*`, `/admin/*`) redirect to the same path under
   `/console/`, so bookmarks and links in older emails still open.
 - Public routes (events/members/groups/store, their detail pages, guidelines/about/contact,

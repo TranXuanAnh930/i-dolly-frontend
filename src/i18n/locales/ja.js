@@ -123,6 +123,7 @@ export default {
     editGroup: 'ユニットを編集',
     addEvent: 'イベントを追加',
     editEvent: 'イベントを編集',
+    eventAnalytics: 'イベントの分析',
     eventSales: 'イベント販売履歴',
     lotteryResults: '抽選結果一覧',
     products: '商品',
@@ -1175,6 +1176,41 @@ export default {
     unitPrice: '単価',
     total: '合計',
     noResults: 'この商品の販売履歴はまだありません。'
+  },
+
+  eventAnalytics: {
+    link: '分析',
+    title: '分析 — {title}',
+    salesHistory: '販売履歴',
+    caveat: '支払い済みのチケットと抽選の応募。約 1 分ごとに更新。日付は日本時間。分析を有効にする前の販売は含まれません。',
+    loading: '読み込み中…',
+    tiles: {
+      tickets: '販売枚数',
+      revenue: '売上（税込）',
+      entries: '抽選の応募',
+      winRate: '当選率',
+      paymentRate: '当選者の支払い率'
+    },
+    dailyTitle: '販売方法別の日ごとの{metric}',
+    metricLabel: '指標',
+    metric: { tickets: '枚数', revenue: '売上' },
+    viewLabel: '表示',
+    view: { chart: 'グラフ', table: '表' },
+    method: { direct: '一般販売', lottery: '抽選' },
+    total: '合計',
+    day: '日付',
+    dayFormat: 'M/d',
+    dayFormatLong: 'yyyy年M月d日(E)',
+    chartAria: '{days} 日間の日ごとの{metric}、一般販売と抽選の積み上げ',
+    noSales: '支払い済みのチケットはまだありません。',
+    funnelTitle: '抽選のファネル',
+    funnel: {
+      entries: '応募',
+      wins: '当選',
+      paid: '支払い済み',
+      share: { wins: '応募の {share}', paid: '当選の {share}' }
+    },
+    noEntries: 'このイベントの抽選の応募はありません。'
   },
 
   managerEventSales: {

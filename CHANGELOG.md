@@ -13,6 +13,14 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **Event analytics page.** `/console/events/:id/analytics` (anyone with `console.read`, linked as
+  **Analytics** from each row of the events table) shows one event's numbers from the backend's
+  analytics pipeline (`GET /analytics/concerts/{id}`): tickets sold, revenue, lottery entries, win
+  rate and the winners' payment rate; tickets or revenue per Japan day, stacked by direct sale and
+  lottery, with a tooltip per day and a table view; and the lottery funnel (entries → wins →
+  paid). Charts are plain SVG, no new dependency. The page notes that numbers trail purchases by
+  about a minute and leave out sales from before analytics was switched on. Tests:
+  `e2e/event-analytics.spec.js` (8) and unit tests for the data shaping (`utils/analytics.js`).
 - **One console for managers and admins (F5).** The manager and admin consoles are merged into
   one at `/console/*` (`pages/console/`); the eight pages that existed twice (idols, groups,
   events, products and their forms) are now one each. The header's console menu shows each link

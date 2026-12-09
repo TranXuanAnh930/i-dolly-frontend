@@ -53,6 +53,10 @@ customer), **manager** (runs one management company's own idols/groups/concerts/
   filter, and no `?company_id=` sent (the server ignores it from a manager). An admin receives
   every company's rows and the page narrows them to the picked company (the `consoleCompany`
   mixin's `ofCompany`); the products and orders pages send the pick as `?company_id=` instead.
+- **Event analytics** (`/console/events/:id/analytics`, anyone with `console.read`, so viewers
+  too): tickets sold, revenue, lottery entries, win rate and the winners' payment rate; tickets or
+  revenue per day split by direct sale and lottery; entries → wins → paid. Paid tickets only, by
+  Japan day, about a minute behind; the backend refuses another company's event (403).
 
 ## 3. Core domain model (as the frontend consumes it)
 

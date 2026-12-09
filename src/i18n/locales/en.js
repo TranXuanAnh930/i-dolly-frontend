@@ -123,6 +123,7 @@ export default {
     editGroup: 'Edit group',
     addEvent: 'Add event',
     editEvent: 'Edit event',
+    eventAnalytics: 'Event analytics',
     eventSales: 'Event sales',
     lotteryResults: 'Lottery results',
     products: 'Products',
@@ -1175,6 +1176,41 @@ export default {
     unitPrice: 'Unit price',
     total: 'Total',
     noResults: 'No sales yet for this product.'
+  },
+
+  eventAnalytics: {
+    link: 'Analytics',
+    title: 'Analytics — {title}',
+    salesHistory: 'Sales history',
+    caveat: 'Paid tickets and lottery entries, updated about every minute. Days are Japan time. Sales from before analytics was switched on are not counted.',
+    loading: 'Loading…',
+    tiles: {
+      tickets: 'Tickets sold',
+      revenue: 'Revenue (tax incl.)',
+      entries: 'Lottery entries',
+      winRate: 'Win rate',
+      paymentRate: 'Winners who paid'
+    },
+    dailyTitle: '{metric} per day, by sale method',
+    metricLabel: 'Measure',
+    metric: { tickets: 'Tickets', revenue: 'Revenue' },
+    viewLabel: 'View',
+    view: { chart: 'Chart', table: 'Table' },
+    method: { direct: 'Direct sale', lottery: 'Lottery' },
+    total: 'Total',
+    day: 'Day',
+    dayFormat: 'MMM d',
+    dayFormatLong: 'EEE, MMM d, yyyy',
+    chartAria: '{metric} per day over {days} days, direct sale and lottery stacked',
+    noSales: 'No paid tickets yet.',
+    funnelTitle: 'Lottery funnel',
+    funnel: {
+      entries: 'Entries',
+      wins: 'Wins',
+      paid: 'Paid',
+      share: { wins: '{share} of entries', paid: '{share} of wins' }
+    },
+    noEntries: 'No lottery entries for this event.'
   },
 
   managerEventSales: {
