@@ -13,6 +13,15 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **Team management and invitations (backend RBAC redesign, F2).** Owners get a **Team** page
+  (`/manager/team`): members with a role dropdown and Remove (asks first; the member stays listed as
+  removed), pending invitations with an Expired badge, Resend and Revoke, and an Invite form (email
+  and role). Refusals show their message (`last_owner`, `invitation_pending`, …). An owner who
+  steps down is sent back to the console. New public page `/invite/accept?token=…`, the link in the
+  invitation email: shows the company and role, creates the account, then opens login with the
+  email filled in; an invalid or used link, or an email that already has an account, says so
+  instead. Tests: 11 Playwright cases, and a unit test that compiles every en/ja message (an
+  unescaped `@` blanked the team page until it was written as `{'@'}`).
 - **Permissions instead of role strings (backend RBAC redesign, F0–F1).** The app reads `company` and
   `permissions` from `/profile/me` and shows staff pages, menu entries and actions from them: a
   viewer gets no Orders or Lottery results, no Add/Edit/Deactivate, no Ship and no draw button, and

@@ -32,6 +32,10 @@ customer), **manager** (runs one management company's own idols/groups/concerts/
   `/profile/me` lists the permissions that gives them (an owner also manages the team and reads the
   activity log; a viewer only reads the console and never sees buyers). Pages and actions are shown
   from those permissions, not from role strings; buying is still fan-only by account type.
+- **Teams:** an owner invites people by email with a role (`/manager/team`), changes members' roles
+  and removes them (their account is deactivated, still listed). The invitee opens the emailed
+  link (`/invite/accept?token=…`), picks a name and password, and logs in. A company's last owner
+  can't step down while anyone else is left (409 `last_owner`).
 - Route-level enforcement is `meta.roles` (which console) + `meta.permission` (what the page needs)
   in `checkAccessMiddleware` (see `architecture.md` §3).
   Company scoping is the backend's job: the bundled `getManagerXPage` endpoints are

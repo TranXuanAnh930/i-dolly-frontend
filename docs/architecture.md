@@ -87,9 +87,11 @@ route:
   sends the visitor to `staffHomeFor(user)` — the console home, or `manager-unavailable` (a manager
   with no company or a deactivated one holds no permission and gets a page saying so instead of an
   empty console). Inside a page, actions render from `$can(...)` the same way (a viewer sees no
-  Add/Edit/Deactivate, no Ship, no draw button).
+  Add/Edit/Deactivate, no Ship, no draw button). `manager-team` (`members.manage`, owners) is the
+  team page: members and invitations through `services/members/team.service.js`.
 - Public routes (events/members/groups/store, their detail pages, guidelines/about/contact,
-  login/register/forgot/reset-password) carry neither `isAuth` nor `roles`.
+  login/register/forgot/reset-password, and `invite-accept` — the invitation email's link, whose
+  `?token=` is the credential) carry neither `isAuth` nor `roles`.
 - `/settings` (`name: 'settings-root'`) is a special case: `isAuth`-only, no component — a pure
   redirect target. It's resolved by a *guard* (`redirectSettingsRootMiddleware`), not a static
   `redirect:` on the route, specifically so it runs after `initCurrentUserStateMiddleware` and can
@@ -226,7 +228,10 @@ Every service extends `BaseService` (`base.service.js`), which provides:
 - Locale files are namespaced per page/feature area (`common`, `nav`, `events`, `eventDetail`,
   `lotteryEntry`, `managerIdols`, `adminCompanies`, ...) — **when adding UI text for a new page,
   add a new top-level key matching the page name**, don't scatter strings across unrelated
-  namespaces. Note that manager and admin idol/group/event/product pages intentionally *share* the
+  namespaces. **A literal `@`, `|`, `{` or `}` in a message is vue-i18n syntax** — write `{'@'}`
+  (e.g. an email placeholder); `src/i18n/__tests__/messages.spec.js` compiles every message of
+  both locales so a broken one fails the unit tests instead of blanking its page. Note that manager
+  and admin idol/group/event/product pages intentionally *share* the
   same `managerX`/`managerXForm` namespaces (no separate `adminIdols` etc.) — only
   companies/manager-account-form have admin-specific keys, since those two entities have no
   manager equivalent.
