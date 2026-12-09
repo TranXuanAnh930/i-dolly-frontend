@@ -31,6 +31,8 @@ import notFoundPage from '../pages/static/NotFound.vue'
 
 import managerIdolsPage from '../pages/manager/ManagerIdolsPage.vue'
 import managerUnavailablePage from '../pages/manager/ManagerUnavailablePage.vue'
+import managerTeamPage from '../pages/manager/ManagerTeamPage.vue'
+import invitationAcceptPage from '../pages/auth/InvitationAcceptPage.vue'
 import managerIdolFormPage from '../pages/manager/ManagerIdolFormPage.vue'
 import managerGroupsPage from '../pages/manager/ManagerGroupsPage.vue'
 import managerGroupFormPage from '../pages/manager/ManagerGroupFormPage.vue'
@@ -231,6 +233,13 @@ export const routes = [
     meta: { titleKey: 'pageTitle.register' }
   },
   {
+    // The link in an invitation email (?token=…); public, the token is the credential.
+    path: '/invite/accept',
+    name: 'invite-accept',
+    component: invitationAcceptPage,
+    meta: { titleKey: 'pageTitle.acceptInvitation' }
+  },
+  {
     path: '/forgot-password',
     name: 'forgot-password',
     component: forgotPasswordPage,
@@ -260,6 +269,13 @@ export const routes = [
     name: 'manager-unavailable',
     component: managerUnavailablePage,
     meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.consoleUnavailable' }
+  },
+  {
+    // Owners only: members and invitations (backend /companies/me/*).
+    path: '/manager/team',
+    name: 'manager-team',
+    component: managerTeamPage,
+    meta: { isAuth: true, roles: ['manager'], permission: P.membersManage, titleKey: 'pageTitle.team' }
   },
   {
     path: '/manager/idols',

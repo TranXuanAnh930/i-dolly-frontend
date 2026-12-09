@@ -74,8 +74,10 @@ export default {
   components: { BowIcon },
 
   data () {
+    // ?email= from the invitation accept page: the account it just created.
+    const email = this.$route.query.email
     return {
-      email: '',
+      email: typeof email === 'string' ? email : '',
       password: '',
       showPassword: false,
       // The ApiError from the last failed attempt (message is translated on

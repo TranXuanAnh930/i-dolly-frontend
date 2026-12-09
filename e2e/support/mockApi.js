@@ -21,6 +21,10 @@ export const users = {
     id: 'u-manager', role: 'manager', company_id: 'c-1', company_role: 'editor', company: company('editor'),
     permissions: EDITOR, name: 'Manager Tester', email: 'manager@example.com'
   },
+  owner: {
+    id: 'u-owner', role: 'manager', company_id: 'c-1', company_role: 'owner', company: company('owner'),
+    permissions: [...EDITOR, 'members.manage', 'audit.read'], name: 'Owner Tester', email: 'owner@example.com'
+  },
   viewer: {
     id: 'u-viewer', role: 'manager', company_id: 'c-1', company_role: 'viewer', company: company('viewer'),
     permissions: ['console.read'], name: 'Viewer Tester', email: 'viewer@example.com'

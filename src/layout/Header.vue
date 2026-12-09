@@ -64,6 +64,9 @@
               <li v-if="!isAdmin && $can('buyer.read')">
                 <router-link :to="{ name: 'manager-orders' }" class="menu__link">{{ $t('managerOrders.title') }}</router-link>
               </li>
+              <li v-if="!isAdmin && $can('members.manage')">
+                <router-link :to="{ name: 'manager-team' }" class="menu__link">{{ $t('managerTeam.title') }}</router-link>
+              </li>
               <li v-if="isAdmin">
                 <router-link :to="{ name: 'admin-companies' }" class="menu__link">{{ $t('adminCompanies.title') }}</router-link>
               </li>
