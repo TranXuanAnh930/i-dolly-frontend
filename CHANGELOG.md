@@ -13,6 +13,17 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **Permissions instead of role strings (backend RBAC redesign, F0–F1).** The app reads `company` and
+  `permissions` from `/profile/me` and shows staff pages, menu entries and actions from them: a
+  viewer gets no Orders or Lottery results, no Add/Edit/Deactivate, no Ship and no draw button, and
+  a typed URL to such a page lands on the events console. A manager whose company is deactivated
+  (or who has none) sees a page saying so instead of an empty console. A 403 naming a missing
+  permission says "You need the “…” permission to do that." New error messages (en/ja) for
+  `no_company`, `company_inactive`, `company_not_empty`, `last_owner`, `invitation_pending`,
+  `invitation_invalid`, `email_in_use`, `cannot_change_self` and `not_company_staff`. Works with a
+  backend that doesn't send `permissions` yet (derived from the role). Tests: permissions per
+  role, the route guard and the 403 message (unit), a viewer, an editor and a deactivated company
+  (Playwright).
 - **Busy server message (backend #38).** A 503 `server_busy` (the backend queued the request during
   a traffic spike and nothing was done), or a bare 503 from the platform, shows "The site is very
   busy right now. Please try again in a moment." instead of the generic error. Purchases are not

@@ -27,8 +27,10 @@ repo's docs (or the running API itself) are the source of truth, not this one.
   .js,.vue`. Config in `.eslintrc.js`: `eslint:recommended` + `plugin:vue/vue3-essential`,
   `vue/multi-word-component-names` and `vue/no-reserved-component-names` both off (this codebase's
   convention includes single-word names like `Header`, `Footer`, `Login`, icon components).
-- **No test suite** — no `*.test.js`/`*.spec.js` files, no vitest/jest config, no `test` script in
-  `package.json`. Correctness is verified by lint + build + manual/live browser verification.
+- **Tests:** Vitest unit tests (`npm test`, files under `src/**/__tests__/`) and a Playwright suite
+  against a mocked backend (`npm run test:e2e`, `e2e/`, the fake API in `e2e/support/mockApi.js`);
+  `e2e/live/` needs a real backend and stays manual. CI (`.github/workflows/test.yml`) runs lint,
+  unit tests, the build and the mocked Playwright suite on every push and pull request.
 
 ## 2. Project structure
 
@@ -49,8 +51,10 @@ src/
   i18n/                index.js (i18n instance) + locales/en.js + locales/ja.js — see §6
   scss/                _variables.scss, _fonts.scss, _mixins.scss, _medias.scss, _global.scss,
                        style.scss (entry point) — see §7
-  utils/               pure helper functions (format, media, notification, palette, tax, ...)
-  mixins/              currentUser.js ($currentUser global computed) + index.js (registration)
+  utils/               pure helper functions (format, media, notification, palette, tax,
+                       permissions, ...)
+  mixins/              currentUser.js ($currentUser, $isStaff, $can(permission)) + index.js
+                       (registration)
   data/                static lookup data (e.g. statusMeta.js for StatusBadge)
   core/                small internal helpers (assert/, index.js)
   plugins/              registerPlugins(app) — currently just globalEventBus (mitt)
@@ -72,9 +76,18 @@ route:
   notifications, account settings, every manager/admin route, event-tickets, event-lottery-entry,
   lottery-details/payment). Enforced by `checkAccessMiddleware`; redirects to `login` if the
   visitor has no `currentUser.id`.
-- `meta.roles: ['manager']` / `['admin']` — further restricts a route by role, checked by the same
-  guard (redirects to `events` if the current role isn't listed). No route currently lists more
-  than one role.
+- `meta.roles: ['manager']` / `['admin']` — which console the route belongs to, by account type
+  (the manager and admin pages are separate trees). Checked by the same guard (redirects to
+  `events` if the current role isn't listed). No route currently lists more than one role.
+- `meta.permission` — what the account must be allowed to do on that page, one of the backend's
+  permissions (`'console.read'`, `'buyer.read'`, `'talent.manage'`, …; the matrix is in the
+  backend's `docs/api-spec.md` §0, the constants in `src/utils/permissions.js`). Every staff route
+  has one: list and sales pages `console.read`, orders and lottery results `buyer.read`, the create/
+  edit forms the matching `*.manage`, admin companies `platform.companies`. Missing it, the guard
+  sends the visitor to `staffHomeFor(user)` — the console home, or `manager-unavailable` (a manager
+  with no company or a deactivated one holds no permission and gets a page saying so instead of an
+  empty console). Inside a page, actions render from `$can(...)` the same way (a viewer sees no
+  Add/Edit/Deactivate, no Ship, no draw button).
 - Public routes (events/members/groups/store, their detail pages, guidelines/about/contact,
   login/register/forgot/reset-password) carry neither `isAuth` nor `roles`.
 - `/settings` (`name: 'settings-root'`) is a special case: `isAuth`-only, no component — a pure
@@ -143,7 +156,10 @@ actions: {
   restoring a pre-login guest cart.
 - `user.js` — no fetchAll/loaded pattern at all: a single `getCurrent()` action plus
   `setCurrentUser()`. This store's `currentUser.id` is the "am I logged in" source of truth every
-  other store's actions gate on (`if (!user.id || user.role !== 'fan') return`).
+  other store's actions gate on (`if (!user.id || user.role !== 'fan') return`). `currentUser`
+  mirrors `GET /profile/me`, including `company` and `permissions`; getters `permissions` and
+  `isStaff` (account type). `permissionsOf()` derives the list from `role`/`company_role` when a
+  backend older than the permissions contract sends none, so a manager isn't locked out.
 - `auth.js` — trivial, just `{ accessTokenExpDate }` for `AuthService`'s expiry check.
 - `dom.js` — viewport-width tracker (`windowWidth` + `isExtraSmall/isSmall/isTablet/isDesktop`
   getters), driven by a resize listener in `layout/index.vue`.

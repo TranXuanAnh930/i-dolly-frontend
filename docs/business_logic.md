@@ -28,7 +28,12 @@ customer), **manager** (runs one management company's own idols/groups/concerts/
   `AdminCompaniesPage`/`AdminCompanyFormPage`/`AdminManagerAccountFormPage` manage companies and
   manager accounts themselves — entities with no manager-facing equivalent at all, since a manager
   can't create another company or another manager.
-- Route-level enforcement is `meta.roles` + `checkAccessMiddleware` (see `architecture.md` §3).
+- **Company roles and permissions:** a manager is their company's `owner`, `editor` or `viewer`, and
+  `/profile/me` lists the permissions that gives them (an owner also manages the team and reads the
+  activity log; a viewer only reads the console and never sees buyers). Pages and actions are shown
+  from those permissions, not from role strings; buying is still fan-only by account type.
+- Route-level enforcement is `meta.roles` (which console) + `meta.permission` (what the page needs)
+  in `checkAccessMiddleware` (see `architecture.md` §3).
   Company scoping is the backend's job: the bundled `getManagerXPage` endpoints are
   manager/admin-only (they need the bearer token) and return only the logged-in manager's own
   company's rows, so manager pages show the response as-is — no client-side `company_id` filter,
