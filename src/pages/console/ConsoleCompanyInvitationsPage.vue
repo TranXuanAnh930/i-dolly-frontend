@@ -2,7 +2,7 @@
   <div class="wrapper crud-page">
     <div class="page-head">
       <h2 class="page-head__title">{{ company ? $t('adminCompanyInvitations.titleFor', { company: company.name }) : $t('adminCompanyInvitations.title') }}</h2>
-      <router-link :to="{ name: 'admin-companies' }" class="head-link">&larr; {{ $t('adminCompanies.title') }}</router-link>
+      <router-link :to="{ name: 'console-companies' }" class="head-link">&larr; {{ $t('adminCompanies.title') }}</router-link>
     </div>
     <p class="intro">{{ $t('adminCompanyInvitations.intro') }}</p>
     <InvitationsPanel :api="api" />
@@ -18,7 +18,7 @@ import { useCompaniesStore } from '@/store/members/companies'
 // owner, now that managers join by invitation instead of an admin setting
 // their password.
 export default {
-  name: 'AdminCompanyInvitationsPage',
+  name: 'ConsoleCompanyInvitationsPage',
 
   components: { InvitationsPanel },
 

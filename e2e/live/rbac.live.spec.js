@@ -27,7 +27,7 @@ test.beforeAll(async () => {
 test('an admin invites the first owner, who joins through the email and lands in the console', async ({ browser }) => {
   const admin = await newPage(browser)
   await uiLogin(admin, seeded.admin)
-  await admin.goto('/admin/companies')
+  await admin.goto('/console/companies')
   await admin.locator(`tr[data-company="${company.name}"]`).getByRole('link', { name: 'Invitations' }).click()
   await expect(admin.getByRole('heading', { name: `Invitations — ${company.name}` })).toBeVisible()
   await admin.getByPlaceholder('name@example.com').fill(owner.email)
@@ -50,7 +50,7 @@ test('an admin invites the first owner, who joins through the email and lands in
   await expect(invitee.locator('#email')).toHaveValue(owner.email)
   await invitee.locator('input[autocomplete="current-password"]').fill(owner.password)
   await invitee.locator('button[type="submit"]').click()
-  await expect(invitee).toHaveURL(/\/manager\/events$/)
+  await expect(invitee).toHaveURL(/\/console\/events$/)
   await expect(menu(invitee).getByRole('link', { name: 'Team' })).toBeVisible()
 
   // The link worked once.
@@ -60,7 +60,7 @@ test('an admin invites the first owner, who joins through the email and lands in
 test('the owner invites a viewer, who reads the console but sees no buyer and changes nothing', async ({ browser }) => {
   const ownerPage = await newPage(browser)
   await uiLogin(ownerPage, owner.email, owner.password)
-  await ownerPage.goto('/manager/team')
+  await ownerPage.goto('/console/team')
   await ownerPage.getByPlaceholder('name@example.com').fill(viewer.email)
   await ownerPage.locator('.invite-form').getByRole('combobox').selectOption('viewer')
   await ownerPage.getByRole('button', { name: 'Invite' }).click()
@@ -77,21 +77,21 @@ test('the owner invites a viewer, who reads the console but sees no buyer and ch
 
   const viewerPage = await newPage(browser)
   await uiLogin(viewerPage, viewer.email, viewer.password)
-  await expect(viewerPage).toHaveURL(/\/manager\/events$/)
+  await expect(viewerPage).toHaveURL(/\/console\/events$/)
   await expect(menu(viewerPage).getByRole('link', { name: 'Products' })).toBeVisible()
   await expect(menu(viewerPage).getByRole('link', { name: 'Orders' })).toHaveCount(0)
   await expect(menu(viewerPage).getByRole('link', { name: 'Team' })).toHaveCount(0)
   await expect(viewerPage.getByRole('link', { name: 'Add event' })).toHaveCount(0)
-  await viewerPage.goto('/manager/products')
+  await viewerPage.goto('/console/products')
   await expect(viewerPage.getByRole('link', { name: 'Add product' })).toHaveCount(0)
-  await viewerPage.goto('/manager/orders')
-  await expect(viewerPage).toHaveURL(/\/manager\/events$/)
+  await viewerPage.goto('/console/orders')
+  await expect(viewerPage).toHaveURL(/\/console\/events$/)
 })
 
 test('the last owner can\'t step down while the viewer is on the team, and the activity log shows the team\'s history', async ({ browser }) => {
   const ownerPage = await newPage(browser)
   await uiLogin(ownerPage, owner.email, owner.password)
-  await ownerPage.goto('/manager/team')
+  await ownerPage.goto('/console/team')
   const ownRow = ownerPage.locator(`tr[data-member="${owner.email}"]`)
   await ownRow.getByRole('combobox').selectOption('editor')
 
@@ -107,7 +107,7 @@ test('the last owner can\'t step down while the viewer is on the team, and the a
 test('deactivating the company shows its staff why the console is closed; reactivating lets them back', async ({ browser }) => {
   const admin = await newPage(browser)
   await uiLogin(admin, seeded.admin)
-  await admin.goto('/admin/companies')
+  await admin.goto('/console/companies')
   const row = admin.locator(`tr[data-company="${company.name}"]`)
   admin.once('dialog', dialog => dialog.accept())
   await row.getByRole('button', { name: 'Deactivate' }).click()
@@ -118,12 +118,12 @@ test('deactivating the company shows its staff why the console is closed; reacti
   await viewerPage.locator('#email').fill(viewer.email)
   await viewerPage.locator('input[autocomplete="current-password"]').fill(viewer.password)
   await viewerPage.locator('button[type="submit"]').click()
-  await expect(viewerPage).toHaveURL(/\/manager\/unavailable$/)
+  await expect(viewerPage).toHaveURL(/\/console\/unavailable$/)
   await expect(viewerPage.getByRole('heading', { name: 'Your company\'s account is deactivated' })).toBeVisible()
 
   await row.getByRole('button', { name: 'Reactivate' }).click()
   await expect(row).not.toContainText('Deactivated')
   await viewerPage.reload()
-  await viewerPage.goto('/manager/events')
-  await expect(viewerPage).toHaveURL(/\/manager\/events$/)
+  await viewerPage.goto('/console/events')
+  await expect(viewerPage).toHaveURL(/\/console\/events$/)
 })

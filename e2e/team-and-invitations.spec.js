@@ -110,7 +110,7 @@ const invitationRow = (page, email) => page.locator(`tr[data-invitation="${email
 test.describe('the team page', () => {
   test('lists members and pending invitations, with an expired badge', async ({ page }) => {
     await mockApi(page, { user: users.owner, routes: teamBackend().routes })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
 
     await expect(memberRow(page, 'eddie@example.com')).toContainText('Eddie')
     await expect(memberRow(page, 'owner@example.com')).toContainText('(you)')
@@ -120,7 +120,7 @@ test.describe('the team page', () => {
 
   test('invites, and a second live invitation for the same email is refused with its message', async ({ page }) => {
     const api = await mockApi(page, { user: users.owner, routes: teamBackend().routes })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
 
     await page.getByPlaceholder('name@example.com').fill('new@example.com')
     await page.locator('.invite-form').getByRole('combobox').selectOption('owner')
@@ -135,7 +135,7 @@ test.describe('the team page', () => {
 
   test('resends and revokes an invitation', async ({ page }) => {
     const api = await mockApi(page, { user: users.owner, routes: teamBackend().routes })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
 
     await invitationRow(page, 'old@example.com').getByRole('button', { name: 'Resend' }).click()
     await expect(invitationRow(page, 'old@example.com')).not.toContainText('Expired')
@@ -151,7 +151,7 @@ test.describe('the team page', () => {
       onPatch: call => (call.path.endsWith('u-owner') ? apiError(409, 'last_owner') : null)
     })
     const api = await mockApi(page, { user: users.owner, routes: backend.routes })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
 
     await memberRow(page, 'eddie@example.com').getByRole('combobox').selectOption('viewer')
     await expect.poll(() => api.callsTo('PATCH companies/me/members/u-ed').length).toBe(1)
@@ -164,7 +164,7 @@ test.describe('the team page', () => {
 
   test('removing a member asks first and leaves them listed as removed', async ({ page }) => {
     const api = await mockApi(page, { user: users.owner, routes: teamBackend().routes })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
 
     let question = ''
     page.once('dialog', dialog => { question = dialog.message(); dialog.accept() })
@@ -188,18 +188,18 @@ test.describe('the team page', () => {
         'GET concerts/manager-events-page': { body: { concerts: [], venues: [] } }
       }
     })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
     await memberRow(page, 'owner@example.com').getByRole('combobox').selectOption('editor')
 
-    await expect(page).toHaveURL(/\/manager\/events$/)
+    await expect(page).toHaveURL(/\/console\/events$/)
     await expect(page.locator('ul.menu').getByRole('link', { name: 'Team' })).toHaveCount(0)
   })
 
   test('an editor has no Team link and can\'t open the page', async ({ page }) => {
     await mockApi(page, { user: users.manager, routes: { 'GET concerts/manager-events-page': { body: { concerts: [], venues: [] } } } })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
 
-    await expect(page).toHaveURL(/\/manager\/events$/)
+    await expect(page).toHaveURL(/\/console\/events$/)
     await expect(page.locator('ul.menu').getByRole('link', { name: 'Team' })).toHaveCount(0)
   })
 })

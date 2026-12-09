@@ -19,35 +19,40 @@ customer), **manager** (runs one management company's own idols/groups/concerts/
 
 - **Fan**: default role for anyone who registers. Can browse everything public, buy tickets/merch,
   enter lotteries, view their own order/ticket/lottery history and notifications.
-- **Manager**: tied to exactly one `company_id`. Every manager page (`ManagerIdolsPage`,
-  `ManagerEventsPage`, `ManagerProductsPage`, `ManagerOrdersPage`, ...) is implicitly scoped to
-  that company — there's no company picker on any manager page, because there's only one company
-  it could ever be.
-- **Admin**: not scoped to any company. Every admin equivalent of a manager page
-  (`AdminIdolsPage`, `AdminEventsPage`, ...) instead has its own company `<select>` picker, and
-  `AdminCompaniesPage`/`AdminCompanyFormPage`/`AdminCompanyInvitationsPage`/`AdminUsersPage`/
-  `AdminAuditPage` manage companies, their first owners' invitations, every account and the whole
-  audit log — things a manager can't do (an owner manages only their own company's team).
+- **One console** (`/console/*`) for managers and admins: the same pages, each link and action
+  shown for the permission it needs.
+- **Manager**: tied to exactly one `company_id`. Every console page (`ConsoleIdolsPage`,
+  `ConsoleEventsPage`, `ConsoleProductsPage`, `ConsoleOrdersPage`, ...) works on that company —
+  there's no company picker for a manager, because there's only one company it could ever be.
+- **Admin**: not scoped to any company. The same pages show the admin a company picker; the
+  company picked is kept for the tab's session, across pages. `ConsoleCompaniesPage`/
+  `ConsoleCompanyFormPage`/`ConsoleCompanyInvitationsPage`/`ConsoleUsersPage`/`ConsoleAuditPage`
+  manage companies, their first owners' invitations, every account and the whole audit log —
+  things a manager can't do (an owner manages only their own company's team). An admin can also
+  create a platform product, which belongs to no company.
 - **Company roles and permissions:** a manager is their company's `owner`, `editor` or `viewer`, and
   `/profile/me` lists the permissions that gives them (an owner also manages the team and reads the
   activity log; a viewer only reads the console and never sees buyers). Pages and actions are shown
   from those permissions, not from role strings; buying is still fan-only by account type.
-- **Teams:** an owner invites people by email with a role (`/manager/team`), changes members' roles
+- **Teams:** an owner invites people by email with a role (`/console/team`), changes members' roles
   and removes them (their account is deactivated, still listed). The invitee opens the emailed
   link (`/invite/accept?token=…`), picks a name and password, and logs in. A company's last owner
   can't step down while anyone else is left (409 `last_owner`).
-- **Admins** manage every account (`/admin/users`: deactivate, a manager's company role, make admin
+- **Admins** manage every account (`/console/users`: deactivate, a manager's company role, make admin
   / fan), deactivate a company (its managers are locked out, its public pages stay), and invite a
-  company's first owner (`/admin/companies/:id/invitations`); an admin no longer sets a manager's
-  password. **Audit log:** owners read their company's (`/manager/activity`), admins everything
-  (`/admin/audit`); kept 90 days.
-- Route-level enforcement is `meta.roles` (which console) + `meta.permission` (what the page needs)
-  in `checkAccessMiddleware` (see `architecture.md` §3).
+  company's first owner (`/console/companies/:id/invitations`); an admin no longer sets a manager's
+  password. **Audit log:** owners read their company's (`/console/activity`), admins everything
+  (`/console/audit`); kept 90 days. The old `/manager/*` and `/admin/*` URLs redirect to
+  `/console/*`.
+- Route-level enforcement is `meta.roles` (staff accounts only) + `meta.permission` (what the
+  page needs) + `meta.ownCompany` (team and activity need a company of one's own) in
+  `checkAccessMiddleware` (see `architecture.md` §3).
   Company scoping is the backend's job: the bundled `getManagerXPage` endpoints are
   manager/admin-only (they need the bearer token) and return only the logged-in manager's own
-  company's rows, so manager pages show the response as-is — no client-side `company_id` filter,
-  and no `?company_id=` sent (the server ignores it from a manager). Admin pages still receive
-  every company's rows and keep their client-side filtering by the company picked in the form.
+  company's rows, so for a manager a page shows the response as-is — no client-side `company_id`
+  filter, and no `?company_id=` sent (the server ignores it from a manager). An admin receives
+  every company's rows and the page narrows them to the picked company (the `consoleCompany`
+  mixin's `ofCompany`); the products and orders pages send the pick as `?company_id=` instead.
 
 ## 3. Core domain model (as the frontend consumes it)
 

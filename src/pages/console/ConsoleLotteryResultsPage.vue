@@ -1,6 +1,6 @@
 <template>
   <div class="wrapper crud-page">
-    <router-link :to="{ name: 'manager-events' }" class="back-link">&larr; {{ $t('managerLotteryResults.backToEvents') }}</router-link>
+    <router-link :to="{ name: 'console-events' }" class="back-link">&larr; {{ $t('managerLotteryResults.backToEvents') }}</router-link>
 
     <div class="page-head">
       <h2 class="page-head__title">{{ $t('managerLotteryResults.title', { title: eventTitle }) }}</h2>
@@ -62,7 +62,7 @@ import { useLotteryDrawStore } from '@/store/events/lotteryDraw'
 import { tierLabel } from '@/utils/labels'
 
 export default {
-  name: 'ManagerLotteryResultsPage',
+  name: 'ConsoleLotteryResultsPage',
 
   props: {
     id: { type: String, required: true }
@@ -86,7 +86,7 @@ export default {
     // These only reflect a draw the store watched live in THIS browser
     // session — a manager landing here fresh (e.g. a new tab from a
     // notification) sees neither flag and falls through to the generic
-    // empty state below, same limitation as ManagerEventFormPage.vue's own
+    // empty state below, same limitation as ConsoleEventFormPage.vue's own
     // drawInProgress/drawFailed computeds.
     drawInProgress () {
       return useLotteryDrawStore().isDrawing(this.id)

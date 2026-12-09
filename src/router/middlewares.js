@@ -34,8 +34,8 @@ function isRestoringSession () {
 }
 
 /**
- * The old shared /settings entry point — sends a manager to their working
- * area and an admin to theirs. Done as a guard (not a static `redirect:` on
+ * The old shared /settings entry point — sends a staff account to its
+ * console home (staffHomeFor). Done as a guard (not a static `redirect:` on
  * the route) so it runs after initCurrentUserStateMiddleware and can rely
  * on currentUser.role actually being loaded, including on a hard reload.
  */
@@ -61,10 +61,10 @@ export function redirectManagerHomeMiddleware (to, from, next) {
 }
 
 /**
- * Check access to auth routes; to the manager and admin consoles via
- * `meta.roles` (the account type picks the console); to a console page via
- * `meta.permission` (what the account may do there, e.g. a viewer has no
- * orders page); and to fan-facing pages hidden from staff via
+ * Check access to auth routes; to the console via `meta.roles` (staff
+ * accounts only); to a console page via `meta.permission` (what the account
+ * may do there, e.g. a viewer has no orders page) and `meta.ownCompany` (the
+ * account's own company's team); and to fan-facing pages hidden from staff via
  * `meta.excludeRoles` (history/contact/about — the header hides those links
  * too, this just covers a typed URL or old bookmark).
  */
@@ -83,7 +83,10 @@ export function checkAccessMiddleware (to, from, next) {
   if (requiredRoles.length && !requiredRoles.includes(currentUser.role)) return next({ name: 'events' })
   // Missing a permission: back to the console home, or to the page saying
   // why there's no console. Never to the page refused, so this can't loop.
-  if (requiredPermissions.some(permission => !can(currentUser, permission))) {
+  // An own-company page (team, activity) needs a company: an admin has none
+  // and manages teams from Users and Companies instead.
+  const needsOwnCompany = to.matched.some(item => item.meta.ownCompany)
+  if (requiredPermissions.some(permission => !can(currentUser, permission)) || (needsOwnCompany && !currentUser.company_id)) {
     const home = staffHomeFor(currentUser)
     return next(home.name === to.name ? { name: 'events' } : home)
   }

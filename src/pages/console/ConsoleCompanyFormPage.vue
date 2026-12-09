@@ -1,6 +1,6 @@
 <template>
   <div class="wrapper crud-page">
-    <router-link :to="{ name: 'admin-companies' }" class="back-link">&larr; {{ $t('adminCompanyForm.backToCompanies') }}</router-link>
+    <router-link :to="{ name: 'console-companies' }" class="back-link">&larr; {{ $t('adminCompanyForm.backToCompanies') }}</router-link>
 
     <div class="form-wrap">
       <h3 class="form-card__title">{{ isEditing ? $t('adminCompanyForm.editTitle') : $t('adminCompanyForm.addTitle') }}</h3>
@@ -28,7 +28,7 @@
         <p class="form-error" v-if="error">{{ error }}<span v-if="apiErrorDetail" class="form-error__detail">{{ apiErrorDetail }}</span></p>
 
         <div class="form-actions">
-          <router-link :to="{ name: 'admin-companies' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
+          <router-link :to="{ name: 'console-companies' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
           <button type="submit" class="save-btn" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
         </div>
       </form>
@@ -46,7 +46,7 @@ function emptyForm () {
 }
 
 export default {
-  name: 'AdminCompanyFormPage',
+  name: 'ConsoleCompanyFormPage',
 
   mixins: [apiFormErrors],
 
@@ -113,7 +113,7 @@ export default {
         } else {
           await this.companiesStore.createCompany(fields)
         }
-        this.$router.push({ name: 'admin-companies' })
+        this.$router.push({ name: 'console-companies' })
       } catch (error) {
         this.error = this.applyApiError(error)
         // applyApiError already toasted a permission error.

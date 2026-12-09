@@ -14,7 +14,7 @@
 // account has no company (403 no_company) or their company is deactivated
 // (403 company_inactive), so /profile/me lists no permissions.
 export default {
-  name: 'ManagerUnavailablePage',
+  name: 'ConsoleUnavailablePage',
 
   computed: {
     reason () {

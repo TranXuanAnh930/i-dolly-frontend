@@ -160,12 +160,12 @@ rules the frontend enforces or mirrors — see [`docs/business_logic.md`](docs/b
   through `PaypalReturnPage`/`PaypalCancelPage` to capture or acknowledge the cancellation).
 - **Fan account**: `HistoryPage` (orders/tickets/lottery entries), `NotificationsPage` +
   `NotificationDropdown` (short-polled unread notifications), `AccountSettingsPage`.
-- **Manager** (`pages/manager/`): scoped to the logged-in manager's own company — idols, groups,
-  events (ticket types, lottery/direct-sale campaigns, running the draw), products, order/sales
-  history. No company picker; there's only ever one.
-- **Admin** (`pages/admin/`): the same CRUD surface as manager, unscoped, with a company `<select>`
-  on each page, plus companies (with each company's invitations), users and the audit log, which
-  have no manager-facing equivalent.
+- **Console** (`pages/console/`, `/console/*`): one console for managers and admins — idols,
+  groups, events (ticket types, lottery/direct-sale campaigns, running the draw), products,
+  order/sales history, and for an owner the team and its activity log. A manager works on their
+  own company; an admin picks a company once (kept across pages) and also gets companies (with
+  each company's invitations), users, the audit log, and platform products. Each link and action
+  shows for the permission it needs. The old `/manager/*` and `/admin/*` URLs redirect here.
 
 ### Services
 
@@ -187,10 +187,10 @@ cross-cutting infra used app-wide.
 
 ### Router
 
-- `routes.js` declares all routes — fan-facing, plus `/manager/*` and `/admin/*` gated by
-  `meta.roles: ['manager']` / `['admin']`.
+- `routes.js` declares all routes — fan-facing, plus the console's `/console/*` gated by
+  `meta.roles: ['manager', 'admin']` and each page's `meta.permission`.
 - `middlewares.js` handles current-user initialization (session restore on load), route access
-  checks (`meta.isAuth`/`meta.roles`) and page title updates.
+  checks (`meta.isAuth`/`meta.roles`/`meta.permission`/`meta.ownCompany`) and page title updates.
 
 ## License
 

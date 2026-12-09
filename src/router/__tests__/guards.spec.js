@@ -15,10 +15,15 @@ const EDITOR = ['console.read', 'buyer.read', 'talent.manage', 'event.manage', '
 function route (name, meta) {
   return { name, matched: [{ meta: { isAuth: true, ...meta } }] }
 }
-const ORDERS = route('manager-orders', { roles: ['manager'], permission: 'buyer.read' })
-const EVENTS = route('manager-events', { roles: ['manager'], permission: 'console.read' })
-const EDIT_IDOL = route('manager-idols-edit', { roles: ['manager'], permission: 'talent.manage' })
-const COMPANIES = route('admin-companies', { roles: ['admin'], permission: 'platform.companies' })
+const STAFF = ['manager', 'admin']
+const ORDERS = route('console-orders', { roles: STAFF, permission: 'buyer.read' })
+const EVENTS = route('console-events', { roles: STAFF, permission: 'console.read' })
+const EDIT_IDOL = route('console-idols-edit', { roles: STAFF, permission: 'talent.manage' })
+const COMPANIES = route('console-companies', { roles: STAFF, permission: 'platform.companies' })
+const TEAM = route('console-team', { roles: STAFF, permission: 'members.manage', ownCompany: true })
+const UNAVAILABLE = route('console-unavailable', { roles: ['manager'] })
+const OWNER = [...EDITOR, 'members.manage', 'audit.read']
+const ADMIN = [...OWNER, 'platform.companies', 'platform.users', 'platform.catalog']
 
 function signIn (user) {
   useUserStore().setCurrentUser({ id: 'u-1', company_id: null, ...user })
@@ -41,20 +46,46 @@ describe('checkAccessMiddleware', () => {
 
   it('sends a viewer from the orders page and an edit form back to the console home', () => {
     signIn({ role: 'manager', company_id: 'c-1', permissions: ['console.read'] })
-    expect(guard(checkAccessMiddleware, ORDERS)).toEqual({ name: 'manager-events' })
-    expect(guard(checkAccessMiddleware, EDIT_IDOL)).toEqual({ name: 'manager-events' })
+    expect(guard(checkAccessMiddleware, ORDERS)).toEqual({ name: 'console-events' })
+    expect(guard(checkAccessMiddleware, EDIT_IDOL)).toEqual({ name: 'console-events' })
     expect(guard(checkAccessMiddleware, EVENTS)).toBeUndefined()
   })
 
   it('sends a manager who may not use the console to the page saying why', () => {
     signIn({ role: 'manager', company_id: 'c-1', permissions: [], company: { is_active: false } })
-    expect(guard(checkAccessMiddleware, EVENTS)).toEqual({ name: 'manager-unavailable' })
+    expect(guard(checkAccessMiddleware, EVENTS)).toEqual({ name: 'console-unavailable' })
+    expect(guard(checkAccessMiddleware, UNAVAILABLE)).toBeUndefined()
   })
 
-  it('keeps each console to its account type', () => {
-    signIn({ role: 'admin', permissions: [...EDITOR, 'platform.companies'] })
-    expect(guard(checkAccessMiddleware, EVENTS)).toEqual({ name: 'events' })
+  it('opens the one console to an admin, platform pages included', () => {
+    signIn({ role: 'admin', permissions: ADMIN })
+    expect(guard(checkAccessMiddleware, EVENTS)).toBeUndefined()
+    expect(guard(checkAccessMiddleware, EDIT_IDOL)).toBeUndefined()
     expect(guard(checkAccessMiddleware, COMPANIES)).toBeUndefined()
+  })
+
+  it('keeps the platform pages to admins', () => {
+    signIn({ role: 'manager', company_id: 'c-1', permissions: OWNER })
+    expect(guard(checkAccessMiddleware, COMPANIES)).toEqual({ name: 'console-events' })
+  })
+
+  it('keeps the console to staff accounts', () => {
+    signIn({ role: 'fan', permissions: [] })
+    expect(guard(checkAccessMiddleware, EVENTS)).toEqual({ name: 'events' })
+    signIn({ role: 'admin', permissions: ADMIN })
+    expect(guard(checkAccessMiddleware, UNAVAILABLE)).toEqual({ name: 'events' })
+  })
+
+  it('opens an own-company page only to an account with a company', () => {
+    signIn({ role: 'manager', company_id: 'c-1', permissions: OWNER })
+    expect(guard(checkAccessMiddleware, TEAM)).toBeUndefined()
+    signIn({ role: 'admin', permissions: ADMIN })
+    expect(guard(checkAccessMiddleware, TEAM)).toEqual({ name: 'console-companies' })
+  })
+
+  it('never sends a refused page back to itself', () => {
+    signIn({ role: 'admin', permissions: ['members.manage'] })
+    expect(guard(checkAccessMiddleware, COMPANIES)).toEqual({ name: 'events' })
   })
 
   it('still sends a visitor without a session to login', () => {
@@ -67,9 +98,11 @@ describe('the staff home redirects', () => {
 
   it('route a manager by what they may do', () => {
     signIn({ role: 'manager', company_id: 'c-1', permissions: ['console.read'] })
-    expect(guard(redirectManagerHomeMiddleware, { name: 'events' })).toEqual({ name: 'manager-events' })
+    expect(guard(redirectManagerHomeMiddleware, { name: 'events' })).toEqual({ name: 'console-events' })
     signIn({ role: 'manager', company_id: null, permissions: [] })
-    expect(guard(redirectManagerHomeMiddleware, { name: 'events' })).toEqual({ name: 'manager-unavailable' })
-    expect(guard(redirectSettingsRootMiddleware, { name: 'settings-root' })).toEqual({ name: 'manager-unavailable' })
+    expect(guard(redirectManagerHomeMiddleware, { name: 'events' })).toEqual({ name: 'console-unavailable' })
+    expect(guard(redirectSettingsRootMiddleware, { name: 'settings-root' })).toEqual({ name: 'console-unavailable' })
+    signIn({ role: 'admin', permissions: ADMIN })
+    expect(guard(redirectSettingsRootMiddleware, { name: 'settings-root' })).toEqual({ name: 'console-companies' })
   })
 })

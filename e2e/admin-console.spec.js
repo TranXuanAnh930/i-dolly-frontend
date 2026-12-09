@@ -37,7 +37,7 @@ const userRow = (page, email) => page.locator(`tr[data-user="${email}"]`)
 test.describe('Admin › Users', () => {
   test('lists, searches and filters every account', async ({ page }) => {
     const api = await mockApi(page, { user: users.admin, routes: usersBackend() })
-    await page.goto('/admin/users')
+    await page.goto('/console/users')
 
     await expect(userRow(page, 'eddie@example.com')).toContainText('Nova Entertainment')
     await expect(userRow(page, 'eddie@example.com')).toContainText('Editor')
@@ -54,7 +54,7 @@ test.describe('Admin › Users', () => {
 
   test('names an owner, deactivates after asking, and shows a refusal', async ({ page }) => {
     const api = await mockApi(page, { user: users.admin, routes: usersBackend() })
-    await page.goto('/admin/users')
+    await page.goto('/console/users')
 
     await userRow(page, 'eddie@example.com').getByRole('button', { name: 'Make Owner' }).click()
     await expect(userRow(page, 'eddie@example.com')).toContainText('Owner')
@@ -73,7 +73,7 @@ test.describe('Admin › Users', () => {
 
   test('offers the admin nothing that demotes or deactivates their own account', async ({ page }) => {
     await mockApi(page, { user: users.admin, routes: usersBackend() })
-    await page.goto('/admin/users')
+    await page.goto('/console/users')
 
     await expect(userRow(page, 'admin@example.com')).toBeVisible()
     await expect(userRow(page, 'admin@example.com').getByRole('button')).toHaveCount(0)
@@ -94,7 +94,7 @@ test.describe('Admin › Companies', () => {
         'PATCH management_companies/activate/*': call => { rows.find(c => c.id === call.path.split('/').pop()).is_active = true; return { body: {} } }
       }
     })
-    await page.goto('/admin/companies')
+    await page.goto('/console/companies')
     const row = name => page.locator(`tr[data-company="${name}"]`)
 
     await expect(row('Kuroyuri Records')).toContainText('Deactivated')
@@ -108,7 +108,7 @@ test.describe('Admin › Companies', () => {
 
     // Managers join by invitation now: no "manager account" form, an Invitations link instead.
     await expect(page.getByRole('link', { name: /manager account/i })).toHaveCount(0)
-    await expect(row('Nova Entertainment').getByRole('link', { name: 'Invitations' })).toHaveAttribute('href', '/admin/companies/c-1/invitations')
+    await expect(row('Nova Entertainment').getByRole('link', { name: 'Invitations' })).toHaveAttribute('href', '/console/companies/c-1/invitations')
   })
 
   test('invites a company\'s first owner', async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe('Admin › Companies', () => {
         }
       }
     })
-    await page.goto('/admin/companies/c-1/invitations')
+    await page.goto('/console/companies/c-1/invitations')
 
     await expect(page.getByRole('heading', { name: 'Invitations — Nova Entertainment' })).toBeVisible()
     await page.getByPlaceholder('name@example.com').fill('boss@example.com')
@@ -154,10 +154,10 @@ test.describe('audit logs', () => {
       user: users.owner,
       routes: { 'GET companies/me/audit': auditPage, 'GET companies/me/members': { body: [] }, 'GET companies/me/invitations': { body: [] } }
     })
-    await page.goto('/manager/team')
+    await page.goto('/console/team')
     await page.getByRole('link', { name: 'Activity' }).click()
 
-    await expect(page).toHaveURL(/\/manager\/activity$/)
+    await expect(page).toHaveURL(/\/console\/activity$/)
     await expect(eventRow(page, 'member.role_changed')).toContainText('Member role changed')
     await expect(eventRow(page, 'member.role_changed')).toContainText('Admin Tester')
     await expect(eventRow(page, 'member.role_changed')).toContainText('Company role: editor → owner')
@@ -172,8 +172,8 @@ test.describe('audit logs', () => {
 
   test('an editor has no Activity page', async ({ page }) => {
     await mockApi(page, { user: users.manager, routes: { 'GET concerts/manager-events-page': { body: { concerts: [], venues: [] } } } })
-    await page.goto('/manager/activity')
-    await expect(page).toHaveURL(/\/manager\/events$/)
+    await page.goto('/console/activity')
+    await expect(page).toHaveURL(/\/console\/events$/)
   })
 
   test('an admin reads the whole log with a company column and filter', async ({ page }) => {
@@ -181,7 +181,7 @@ test.describe('audit logs', () => {
       user: users.admin,
       routes: { 'GET admin/audit': auditPage, 'GET management_companies/all': { body: COMPANIES } }
     })
-    await page.goto('/admin/audit')
+    await page.goto('/console/audit')
 
     await expect(eventRow(page, 'member.role_changed')).toContainText('Nova Entertainment')
     await expect(eventRow(page, 'order.status_overridden')).toContainText('Platform')

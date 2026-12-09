@@ -4,7 +4,7 @@ import { toApiError } from '../apiError'
 // Wraps the fan-facing lottery_preferences/lottery_entries routers, plus
 // the manager-facing lottery_campaigns add/update/remove CRUD (all
 // inherited straight from BaseService — POST .../add, PUT .../update/{id},
-// DELETE .../delete/{id} — see ManagerEventFormPage.vue). Reading campaign
+// DELETE .../delete/{id} — see ConsoleEventFormPage.vue). Reading campaign
 // data is a different path: GET /concerts/{id}/detail (concerts.service.js)
 // bundles it in already, not fetched through here. There's still no
 // endpoint to pay for a ticket won through a lottery — see

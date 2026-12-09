@@ -53,9 +53,9 @@ describe('permissionsOf without a permissions list', () => {
 
 describe('staffHomeFor', () => {
   it.each([
-    ['an admin', { id: 'u-a', role: 'admin', permissions: Object.values(P) }, 'admin-companies'],
-    ['a viewer', manager(['console.read']), 'manager-events'],
-    ['a manager who may not use the console', manager([]), 'manager-unavailable'],
+    ['an admin', { id: 'u-a', role: 'admin', permissions: Object.values(P) }, 'console-companies'],
+    ['a viewer', manager(['console.read']), 'console-events'],
+    ['a manager who may not use the console', manager([]), 'console-unavailable'],
     ['a fan', { id: 'u-f', role: 'fan', permissions: [] }, 'events'],
     ['nobody', { id: '' }, 'events']
   ])('sends %s to %s', (_, user, name) => {

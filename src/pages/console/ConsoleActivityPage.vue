@@ -2,7 +2,7 @@
   <div class="wrapper crud-page">
     <div class="page-head">
       <h2 class="page-head__title">{{ $t('auditLog.activityTitle') }}</h2>
-      <router-link :to="{ name: 'manager-team' }" class="head-link">&larr; {{ $t('managerTeam.title') }}</router-link>
+      <router-link :to="{ name: 'console-team' }" class="head-link">&larr; {{ $t('managerTeam.title') }}</router-link>
     </div>
     <AuditLogTable :fetch-page="fetchPage" />
   </div>
@@ -15,7 +15,7 @@ import { TeamService } from '@/services/members/team.service'
 // The owner's company's audit log (audit.read), including what an admin did
 // to it.
 export default {
-  name: 'ManagerActivityPage',
+  name: 'ConsoleActivityPage',
 
   components: { AuditLogTable },
 

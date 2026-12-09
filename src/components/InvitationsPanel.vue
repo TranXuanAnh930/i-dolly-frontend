@@ -46,7 +46,7 @@ import { useToastStore } from '@/store/toast'
 import { formatCalendarDate } from '@/utils/format'
 
 // A company's pending invitations with the invite form: an owner's own
-// (ManagerTeamPage) or any company's for an admin (AdminCompanyInvitationsPage).
+// (ConsoleTeamPage) or any company's for an admin (ConsoleCompanyInvitationsPage).
 // `api` is { list(), invite({ email, companyRole }), resend(id), revoke(id) },
 // each returning the service's promise.
 export default {

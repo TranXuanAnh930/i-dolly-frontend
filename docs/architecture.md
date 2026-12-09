@@ -41,7 +41,8 @@ src/
                        purchase), members/ (idols/groups), store/ (catalog/cart/checkout),
                        payment/ (PayPal return/cancel landing pages), account/ (history,
                        notifications, order/ticket/lottery detail, settings), static/ (about/
-                       contact/guidelines/404), plus manager/ and admin/ for staff-only CRUD
+                       contact/guidelines/404), plus console/ for the staff console (one set
+                       of pages for managers and admins, see §3)
   layout/              index.vue (AppLayout, mounted once for the whole session), Header.vue,
                        Footer.vue
   components/          shared UI — cards, form primitives (Ui*), icons/, progress-loaders/
@@ -54,7 +55,8 @@ src/
   utils/               pure helper functions (format, media, notification, palette, tax,
                        permissions, ...)
   mixins/              currentUser.js ($currentUser, $isStaff, $can(permission)) + index.js
-                       (registration)
+                       (registration); consoleCompany.js (a console page's working company,
+                       see §3) is imported by the pages that use it
   data/                static lookup data (e.g. statusMeta.js for StatusBadge)
   core/                small internal helpers (assert/, index.js)
   plugins/              registerPlugins(app) — currently just globalEventBus (mitt)
@@ -67,33 +69,55 @@ src/
 
 **`routes.js`** — one array of route objects. Conventions, confirmed consistent across every
 route:
-- `name` is kebab-case and mirrors the path segments (`/admin/companies/:id/edit` →
-  `admin-companies-edit`, `/manager/products/:id/sales` → `manager-products-sales`). The one
+- `name` is kebab-case and mirrors the path segments (`/console/companies/:id/edit` →
+  `console-companies-edit`, `/console/products/:id/sales` → `console-products-sales`). The one
   exception is the aliased root: `path: '/events'` with `alias: '/'`, `name: 'events'`.
 - `meta.title` — every route sets `` `${DOMAIN_TITLE} | <section>` ``, applied to
   `document.title` by `setPageTitleMiddleware`.
 - `meta.isAuth: true` — gates any route requiring a logged-in session (checkout, history,
-  notifications, account settings, every manager/admin route, event-tickets, event-lottery-entry,
+  notifications, account settings, every console route, event-tickets, event-lottery-entry,
   lottery-details/payment). Enforced by `checkAccessMiddleware`; redirects to `login` if the
   visitor has no `currentUser.id`.
-- `meta.roles: ['manager']` / `['admin']` — which console the route belongs to, by account type
-  (the manager and admin pages are separate trees). Checked by the same guard (redirects to
-  `events` if the current role isn't listed). No route currently lists more than one role.
+- `meta.roles` — the account types a route is for. Every console route (`/console/*`) lists
+  `['manager', 'admin']`: managers and admins share one console, and what each sees in it comes
+  from `meta.permission` below. The exception is `console-unavailable` (`['manager']`). Checked by
+  the same guard (redirects to `events` if the current role isn't listed), so a fan never opens
+  the console. `meta.ownCompany` marks a page about the account's own company (`console-team`,
+  `console-activity`): it also needs a `company_id`, which an admin doesn't have (admins reach
+  teams through Users and a company's Invitations).
 - `meta.permission` — what the account must be allowed to do on that page, one of the backend's
   permissions (`'console.read'`, `'buyer.read'`, `'talent.manage'`, …; the matrix is in the
   backend's `docs/api-spec.md` §0, the constants in `src/utils/permissions.js`). Every staff route
   has one: list and sales pages `console.read`, orders and lottery results `buyer.read`, the create/
-  edit forms the matching `*.manage`, admin companies `platform.companies`. Missing it, the guard
-  sends the visitor to `staffHomeFor(user)` — the console home, or `manager-unavailable` (a manager
+  edit forms the matching `*.manage`, companies `platform.companies`, users and the audit log
+  `platform.users`. Missing it, the guard sends the visitor to `staffHomeFor(user)` — the console
+  home (`console-events` for a manager, `console-companies` for an admin), or
+  `console-unavailable` (a manager
   with no company or a deactivated one holds no permission and gets a page saying so instead of an
   empty console). Inside a page, actions render from `$can(...)` the same way (a viewer sees no
-  Add/Edit/Deactivate, no Ship, no draw button). `manager-team` (`members.manage`, owners) is the
-  team page: members and invitations through `services/members/team.service.js`;
-  `manager-activity` (`audit.read`) its audit log. Admin pages: `admin-users`, `admin-audit` and
-  `admin-company-invitations` (`platform.users`, through `services/admin/admin.service.js`, the
-  backend's `/admin/*`). Two shared components serve both consoles: `InvitationsPanel` (given an
-  `api` of list/invite/resend/revoke) and `AuditLogTable` (given `fetchPage`, plus `companies`
-  for the admin's company column and filter; `utils/audit.js` formats actors and changes).
+  Add/Edit/Deactivate, no Ship, no draw button), and the header's console menu shows each link
+  for the permission its page needs. `console-team` (`members.manage`, owners) is the team page:
+  members and invitations through `services/members/team.service.js`; `console-activity`
+  (`audit.read`) its audit log. The platform pages: `console-companies` (with
+  `console-company-invitations`), `console-users` and `console-audit`, through
+  `services/admin/admin.service.js` (the backend's `/admin/*`). Two shared components serve the
+  team and the platform pages: `InvitationsPanel` (given an `api` of list/invite/resend/revoke)
+  and `AuditLogTable` (given `fetchPage`, plus `companies` for the admin's company column and
+  filter; `utils/audit.js` formats actors and changes).
+- **The working company.** A manager always works on their own company; an admin picks one with
+  `ConsoleCompanyPicker`, kept in `store/console.js` for the tab's session (it survives moving
+  between pages and a reload, and is cleared on logout). Pages read it through the
+  `consoleCompany` mixin: `companyId` (the manager's own, or the admin's pick, `''` until picked)
+  and `ofCompany(rows)` (an admin gets every company's rows from the server, so this narrows them;
+  a manager's rows were already scoped and pass through). Idols, groups and events need a pick
+  before an admin sees a list or the Add link; products and orders list every company until one
+  is picked, then send `company_id` (the backend then adds the platform's own products). On a
+  create form the new row goes to the working company, and an admin may also create a platform
+  product (no company, no album/merch detail row, `POST /products/add_product`, offered for
+  `platform.catalog`). The events table cancels an event in place (`event.manage`); the lottery
+  draw runs from the event's form only, which knows whether every open entry window has closed.
+- The two old console trees' URLs (`/manager/*`, `/admin/*`) redirect to the same path under
+  `/console/`, so bookmarks and links in older emails still open.
 - Public routes (events/members/groups/store, their detail pages, guidelines/about/contact,
   login/register/forgot/reset-password, and `invite-accept` — the invitation email's link, whose
   `?token=` is the credential) carry neither `isAuth` nor `roles`.
@@ -118,8 +142,8 @@ hanging forever. See §5 for why this only matters when the frontend and backend
 
 Stores are grouped into the same feature-area subfolders as `pages/` (§2) — `auth/` (auth, user),
 `events/` (concerts, lotteryEntries, tickets), `members/` (idols, companies), `store/` (catalog,
-cart, orders), `account/` (notifications) — with `pinia.js`, `toast.js` and `dom.js` staying at the
-top level as cross-cutting infra used everywhere, not owned by any one feature. A store's module is
+cart, orders), `account/` (notifications) — with `pinia.js`, `toast.js`, `dom.js` and `console.js`
+(an admin's working company in the console, §3) staying at the top level as cross-cutting infra used everywhere, not owned by any one feature. A store's module is
 chosen by the backend resource it wraps (e.g. `tickets.js` → `events/`, since a ticket is bought
 either direct-sale or via lottery), not by which page happens to render it — most stores are
 consumed from several different page modules regardless of where the store itself lives.
@@ -235,12 +259,11 @@ Every service extends `BaseService` (`base.service.js`), which provides:
   add a new top-level key matching the page name**, don't scatter strings across unrelated
   namespaces. **A literal `@`, `|`, `{` or `}` in a message is vue-i18n syntax** — write `{'@'}`
   (e.g. an email placeholder); `src/i18n/__tests__/messages.spec.js` compiles every message of
-  both locales so a broken one fails the unit tests instead of blanking its page. Note that manager
-  and admin idol/group/event/product pages intentionally *share* the
-  same `managerX`/`managerXForm` namespaces (no separate `adminIdols` etc.) — only companies,
-  company invitations and users (`adminCompanies`, `adminCompanyInvitations`, `adminUsers`) have
-  admin-specific keys, since they have no manager equivalent. The audit log's `auditLog`,
-  `auditActions` and `auditFields` serve both consoles.
+  both locales so a broken one fails the unit tests instead of blanking its page. The console's
+  idol/group/event/product/order pages use the `managerX`/`managerXForm` namespaces (named before
+  the two consoles became one); the platform pages use `adminCompanies`, `adminCompanyInvitations`
+  and `adminUsers`. The audit log's `auditLog`, `auditActions` and `auditFields` serve the
+  activity and audit pages.
 
 ## 7. Styling (`src/scss/`)
 
@@ -272,13 +295,12 @@ Every service extends `BaseService` (`base.service.js`), which provides:
   unequal columns the moment a `<select>` inside it has a long `<option>` (grid items default to
   `min-width: auto`, so the longest option's min-content width overrides the `1fr` split). Every
   form page using this pattern with a `<select>` needs `min-width: 0` on `.field` — see
-  `ManagerEventFormPage.vue`/`AdminEventFormPage.vue`/`ManagerProductFormPage.vue`/
-  `AdminProductFormPage.vue`/`ManagerIdolFormPage.vue`/`AdminIdolFormPage.vue` for the fix already
-  applied; apply the same one-line fix to any *new* two-column form with a select.
+  `ConsoleEventFormPage.vue`/`ConsoleProductFormPage.vue`/`ConsoleIdolFormPage.vue` for the fix
+  already applied; apply the same one-line fix to any *new* two-column form with a select.
 - **Another gotcha**: a table row whose thumbnail `<img v-if="...">` renders nothing for a
   no-image record collapses shorter than every other row. The fix is a `v-else` placeholder
   (`<span class="thumb thumb--empty">`) reserving the same footprint — see
-  `ManagerProductsPage.vue`/`AdminProductsPage.vue`/`ManagerIdolsPage.vue`/`AdminIdolsPage.vue`.
+  `ConsoleProductsPage.vue`/`ConsoleIdolsPage.vue`.
 
 ## 8. Auth flow
 

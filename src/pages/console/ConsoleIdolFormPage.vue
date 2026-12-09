@@ -1,8 +1,11 @@
 <template>
   <div class="wrapper crud-page">
-    <router-link :to="{ name: 'manager-idols' }" class="back-link">&larr; {{ $t('managerIdolForm.backToIdols') }}</router-link>
+    <router-link :to="{ name: 'console-idols' }" class="back-link">&larr; {{ $t('managerIdolForm.backToIdols') }}</router-link>
 
-    <div class="form-wrap">
+    <ConsoleCompanyPicker v-if="!isEditing" />
+    <p class="empty-note" v-if="!formCompanyId && !isEditing">{{ $t('managerIdolForm.selectCompanyPrompt') }}</p>
+
+    <div class="form-wrap" v-else>
       <h3 class="form-card__title">{{ isEditing ? $t('managerIdolForm.editTitle') : $t('managerIdolForm.addTitle') }}</h3>
 
       <form class="form-card" @submit.prevent="save">
@@ -62,7 +65,7 @@
         <p class="form-error" v-if="error">{{ error }}<span v-if="apiErrorDetail" class="form-error__detail">{{ apiErrorDetail }}</span></p>
 
         <div class="form-actions">
-          <router-link :to="{ name: 'manager-idols' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
+          <router-link :to="{ name: 'console-idols' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
           <button type="submit" class="save-btn" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
         </div>
       </form>
@@ -71,6 +74,8 @@
 </template>
 
 <script>
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
+import consoleCompany from '@/mixins/consoleCompany'
 import { IdolsService } from '@/services/members/idols.service'
 import { useToastStore } from '@/store/toast'
 import { resolveMediaUrl } from '@/utils/media'
@@ -89,9 +94,11 @@ function emptyForm () {
 }
 
 export default {
-  name: 'ManagerIdolFormPage',
+  name: 'ConsoleIdolFormPage',
 
-  mixins: [apiFormErrors],
+  components: { ConsoleCompanyPicker },
+
+  mixins: [apiFormErrors, consoleCompany],
 
   props: {
     id: { type: String, default: null }
@@ -120,22 +127,22 @@ export default {
     idol () {
       return this.isEditing ? this.idols.find(i => i.id === this.id) : null
     },
-    // A manager is always scoped to their own company; on edit the idol's
-    // own (immutable) company applies — see AdminIdolFormPage for the
-    // admin equivalent, which picks a company via a dropdown on create.
-    companyId () {
+    // The idol's own (immutable) company on edit; the console's working
+    // company on create.
+    formCompanyId () {
       if (this.isEditing) return this.idol ? this.idol.company_id : ''
-      return this.$currentUser.company_id
+      return this.companyId
     },
-    // groups is already just this manager's company (the server scopes
-    // it). Deactivated groups are hidden from selection (the backend
+    // That company's groups (an admin gets every company's from the
+    // server). Deactivated groups are hidden from selection (the backend
     // rejects a NEW assignment into one), except the idol's own current
     // group so an existing membership stays visible/selectable even if it
     // later became inactive — see idol_service.update_idol's
     // group_inactive carve-out.
     myGroups () {
       return this.groups.filter(group =>
-        group.is_active || (this.idol && group.id === this.idol.group_id)
+        group.company_id === this.formCompanyId &&
+        (group.is_active || (this.idol && group.id === this.idol.group_id))
       )
     },
     // A freshly picked file previews over the idol's existing photo — so a
@@ -213,9 +220,9 @@ export default {
           if (this.imageFile) await IdolsService.uploadImage(this.id, this.imageFile)
           useToastStore().add({ type: 'success', message: this.$t('managerIdolForm.updateSuccess') })
         } else {
-          await IdolsService.create({ ...fields, company_id: this.companyId, image: this.imageFile })
+          await IdolsService.create({ ...fields, company_id: this.formCompanyId, image: this.imageFile })
         }
-        this.$router.push({ name: 'manager-idols' })
+        this.$router.push({ name: 'console-idols' })
       } catch (error) {
         this.error = this.applyApiError(error)
         // applyApiError already toasted a permission error.
@@ -241,6 +248,13 @@ export default {
   @include media_mobile {
     padding: 20px 16px 80px;
   }
+}
+
+.empty-note {
+  font-family: $font-content;
+  font-size: 14px;
+  color: $color-gray-500;
+  padding: 20px 0;
 }
 
 .back-link {

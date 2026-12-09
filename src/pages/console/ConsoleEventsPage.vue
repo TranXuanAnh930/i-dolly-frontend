@@ -1,7 +1,7 @@
 <template>
   <div class="wrapper crud-page">
     <div class="page-head">
-      <h2 class="page-head__title">{{ $t('managerProducts.title') }}</h2>
+      <h2 class="page-head__title">{{ $t('managerEvents.title') }}</h2>
     </div>
 
     <div class="toolbar">
@@ -10,45 +10,40 @@
           <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
           <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="text" class="search-field__input" v-model="search" :placeholder="$t('managerProducts.searchPlaceholder')">
+        <input type="text" class="search-field__input" v-model="search" :placeholder="$t('managerEvents.searchPlaceholder')">
       </div>
-      <router-link v-if="$can('product.manage')" :to="{ name: 'manager-products-new' }" class="add-btn">{{ $t('managerProducts.addProduct') }}</router-link>
+      <router-link v-if="$can('event.manage') && companyId" :to="{ name: 'console-events-new' }" class="add-btn">{{ $t('managerEvents.addEvent') }}</router-link>
     </div>
 
-    <div class="table-card" v-if="filteredProducts.length">
+    <ConsoleCompanyPicker />
+    <p class="empty-note" v-if="!companyId">{{ $t('managerEvents.selectCompanyPrompt') }}</p>
+
+    <div class="table-card" v-else-if="filteredEvents.length">
       <table class="table">
         <thead>
           <tr>
-            <th></th>
-            <th>{{ $t('common.name') }}</th>
-            <th>{{ $t('managerProducts.category') }}</th>
-            <th>{{ $t('managerProducts.price') }}</th>
-            <th>{{ $t('managerProducts.quantity') }}</th>
-            <th>{{ $t('common.status') }}</th>
+            <th>{{ $t('managerEvents.titleLabel') }}</th>
+            <th>{{ $t('managerEvents.venue') }}</th>
+            <th>{{ $t('managerEvents.date') }}</th>
+            <th>{{ $t('managerEvents.status') }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="product in filteredProducts" :key="product.id" :class="{ 'is-inactive': !product.is_active }">
-            <td class="thumb-cell">
-              <img v-if="resolveMediaUrl(product.image_url) && !brokenImageIds.has(product.id)" :src="resolveMediaUrl(product.image_url)" :alt="product.name" class="thumb" @error="onImageError(product.id)">
-              <span v-else class="thumb thumb--empty" aria-hidden="true"></span>
-            </td>
-            <td :data-label="$t('common.name')">{{ product.name }}</td>
-            <td :data-label="$t('managerProducts.category')">{{ product.category }}</td>
-            <td :data-label="$t('managerProducts.price')">&yen;{{ product.price.toLocaleString('en-US') }}</td>
-            <td :data-label="$t('managerProducts.quantity')">{{ product.quantity }}</td>
-            <td :data-label="$t('common.status')">
-              <span class="status-badge" :class="{ 'status-badge--inactive': !product.is_active }">
-                {{ product.is_active ? $t('common.statusActive') : $t('common.statusInactive') }}
+          <tr v-for="concert in filteredEvents" :key="concert.id" :class="{ 'is-cancelled': concert.status === 'cancelled' }">
+            <td :data-label="$t('managerEvents.titleLabel')">{{ concert.title }}</td>
+            <td :data-label="$t('managerEvents.venue')">{{ venueName(concert.venue_id) }}</td>
+            <td :data-label="$t('managerEvents.date')">{{ formatDate(concert.event_datetime) }}</td>
+            <td :data-label="$t('managerEvents.status')">
+              <span class="status-badge" :class="{ 'status-badge--cancelled': concert.status === 'cancelled' }">
+                {{ statusLabel(concert.status) }}
               </span>
             </td>
             <td class="actions">
               <UiRowActions>
-                <router-link v-if="$can('product.manage')" :to="{ name: 'manager-products-edit', params: { id: product.id } }">{{ $t('common.edit') }}</router-link>
-                <router-link :to="{ name: 'manager-products-sales', params: { id: product.id }, query: { name: product.name } }">{{ $t('managerProducts.viewSales') }}</router-link>
-                <button v-if="product.is_active && $can('product.manage')" type="button" class="danger" @click="deactivate(product)">{{ $t('common.deactivate') }}</button>
-                <button v-else-if="$can('product.manage')" type="button" @click="reactivate(product)">{{ $t('common.reactivate') }}</button>
+                <router-link :to="{ name: 'console-events-sales', params: { id: concert.id }, query: { title: concert.title } }">{{ $t('managerProducts.viewSales') }}</router-link>
+                <router-link v-if="$can('event.manage')" :to="{ name: 'console-events-edit', params: { id: concert.id } }">{{ $t('common.edit') }}</router-link>
+                <button v-if="$can('event.manage') && concert.status !== 'cancelled'" type="button" class="danger" @click="cancelEvent(concert)">{{ $t('managerEvents.cancelEvent') }}</button>
               </UiRowActions>
             </td>
           </tr>
@@ -56,8 +51,8 @@
       </table>
     </div>
     <div class="empty-state" v-else>
-      <p class="empty-note">{{ products.length ? $t('managerProducts.noSearchResults') : $t('managerProducts.noResults') }}</p>
-      <button v-if="products.length && search" type="button" class="clear-search-btn" @click="search = ''">{{ $t('common.clearSearch') }}</button>
+      <p class="empty-note">{{ companyEvents.length ? $t('managerEvents.noSearchResults') : $t('managerEvents.noResults') }}</p>
+      <button v-if="companyEvents.length && search" type="button" class="clear-search-btn" @click="search = ''">{{ $t('common.clearSearch') }}</button>
     </div>
 
     <p class="form-error" v-if="error">{{ error }}</p>
@@ -65,34 +60,39 @@
 </template>
 
 <script>
+import { format, parseISO } from 'date-fns'
+
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
 import UiRowActions from '@/components/UiRowActions.vue'
-import { ProductsService } from '@/services/store/products.service'
-import { resolveMediaUrl } from '@/utils/media'
+import consoleCompany from '@/mixins/consoleCompany'
+import { ConcertsService } from '@/services/events/concerts.service'
 
 export default {
-  name: 'ManagerProductsPage',
+  name: 'ConsoleEventsPage',
 
-  components: { UiRowActions },
+  components: { ConsoleCompanyPicker, UiRowActions },
+
+  mixins: [consoleCompany],
 
   data () {
     return {
-      products: [],
+      concerts: [],
+      venues: [],
       search: '',
-      // Product ids whose image_url 404s/fails to load — falls back to the
-      // same empty-thumb treatment as a product with no image at all,
-      // rather than leaving the browser's own broken-image box in the
-      // table (which renders at an inconsistent size and throws row
-      // heights off).
-      brokenImageIds: new Set(),
       error: ''
     }
   },
 
   computed: {
-    filteredProducts () {
+    // The working company's events (an admin gets every company's from the
+    // server), narrowed by the search box.
+    companyEvents () {
+      return this.ofCompany(this.concerts)
+    },
+    filteredEvents () {
       const query = this.search.trim().toLowerCase()
-      if (!query) return this.products
-      return this.products.filter(product => `${product.name} ${product.category}`.toLowerCase().includes(query))
+      if (!query) return this.companyEvents
+      return this.companyEvents.filter(concert => `${concert.title} ${this.venueName(concert.venue_id)}`.toLowerCase().includes(query))
     }
   },
 
@@ -101,43 +101,36 @@ export default {
   },
 
   methods: {
-    resolveMediaUrl,
     async fetchPage () {
       try {
-        // Products carry no direct company_id — the backend resolves one via
-        // album_details/lightstick_details when it can, and treats plain
-        // merch with neither as manageable by anyone. The server scopes a
-        // manager to their own company (plus that ownerless merch) — see
-        // AdminProductsPage for the unscoped admin equivalent.
-        const response = await ProductsService.getManagerProductsPage()
-        this.products = response.data.products
+        const response = await ConcertsService.getManagerEventsPage()
+        this.concerts = response.data.concerts
+        this.venues = response.data.venues
       } catch (error) {
         if (!error.redirected) this.error = error.message
       }
     },
-    onImageError (productId) {
-      this.brokenImageIds.add(productId)
-    },
-    // "Delete" is a soft delete server-side (is_active=false) — the product
-    // leaves the store and fans' carts, but its row and order history stay,
-    // so it's offered as deactivate with reactivate as its undo (same as
-    // ManagerGroupsPage).
-    async deactivate (product) {
-      if (!window.confirm(this.$t('managerProducts.confirmDeactivate', { name: product.name }))) return
+    // A soft delete server-side: the concert stays, as cancelled, with its
+    // sales history.
+    async cancelEvent (concert) {
+      if (!window.confirm(this.$t('managerEvents.confirmCancel', { title: concert.title }))) return
       try {
-        await ProductsService.deactivate(product.id)
+        await ConcertsService.remove(concert.id)
         await this.fetchPage()
       } catch (error) {
         if (!error.redirected) this.error = error.message
       }
     },
-    async reactivate (product) {
-      try {
-        await ProductsService.reactivate(product.id)
-        await this.fetchPage()
-      } catch (error) {
-        if (!error.redirected) this.error = error.message
-      }
+    venueName (venueId) {
+      const venue = this.venues.find(v => v.id === venueId)
+      return venue ? venue.name : '—'
+    },
+    formatDate (iso) {
+      return iso ? format(parseISO(iso), 'MMM d, yyyy · h:mm a') : '—'
+    },
+    statusLabel (status) {
+      const key = 'status' + status.split('_').map(part => part[0].toUpperCase() + part.slice(1)).join('')
+      return this.$t(`events.${key}`)
     }
   }
 }
@@ -152,7 +145,7 @@ export default {
 
   // .wrapper's own side padding is overridden by the shorthand above; fine
   // on desktop where the wrapper is centered with room either side, but
-  // on a phone it leaves the cards flush against the screen edges.
+  // on a phone it leaves the content flush against the screen edges.
   @include media_mobile {
     padding: 20px 16px 80px;
   }
@@ -299,9 +292,9 @@ export default {
     border-bottom: 1px solid $color-line;
   }
 
-  // Fixed row height regardless of content — otherwise a broken/missing
-  // thumbnail, a wrapped alt-text fallback, or just one cell rendering a
-  // touch taller than its neighbors leaves rows visibly uneven.
+  // Fixed row height regardless of content — keeps every row the same
+  // size instead of one cell's content nudging its row taller than its
+  // neighbors.
   tbody tr {
     height: 64px;
     border-bottom: 1px solid $color-line;
@@ -311,19 +304,20 @@ export default {
     }
 
     // Dims the row's data but not its actions cell — otherwise the phone
-    // dropdown menu opened from an inactive row renders see-through too.
-    &.is-inactive td:not(.actions) {
+    // dropdown menu opened from a cancelled row renders see-through too.
+    &.is-cancelled td:not(.actions) {
       opacity: .55;
     }
   }
 
-  // A 7-column table has no honest way to fit an iPhone's width — rather
+  // A 5-column table has no honest way to fit an iPhone's width — rather
   // than leave it as a horizontally-scrolling strip (easy to miss there's
-  // more off to the right), each row becomes its own card: image filling
-  // the left half, the remaining columns stacked label-over-value in the
-  // right half (label re-shown via data-label, kept in sync with the real
+  // more off to the right), each row becomes its own card: the title
+  // across the top, the remaining columns label-over-value in two columns
+  // beneath it (label re-shown via data-label, kept in sync with the real
   // <th> text/i18n above, not hardcoded here, so it never drifts), and the
-  // row actions collapsed into a dropdown at the bottom of that right half.
+  // row actions collapsed into a dropdown at the bottom right — the same
+  // card as ConsoleProductsPage/ConsoleIdolsPage, minus the image half.
   @include media_mobile {
     display: block;
 
@@ -335,26 +329,18 @@ export default {
       display: block;
 
       // Same specificity as the fixed-height rule above (also "tbody tr")
-      // so this actually wins instead of losing to it under the cascade —
-      // a plain "tr { height: auto }" here would be one selector lighter
-      // and get overridden right back to 64px.
-      //
-      // 5 data rows sized to content, then a flexible last row for the
-      // actions — whatever height the image has beyond the text goes there,
-      // pinning the actions toggle to the image's bottom edge.
+      // so this actually wins instead of losing to it under the cascade.
       tr {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        grid-template-rows: repeat(5, auto) 1fr;
         column-gap: 14px;
-        row-gap: 8px;
+        row-gap: 10px;
         height: auto;
         padding: 16px;
       }
     }
 
     td {
-      grid-column: 2;
       display: block;
       min-width: 0;
       padding: 0;
@@ -371,40 +357,15 @@ export default {
         letter-spacing: .03em;
         color: $color-gray-500;
       }
+
+      // Title — the card's heading, so full width and a touch heavier.
+      &:first-child {
+        grid-column: 1 / -1;
+        font-weight: 700;
+        font-size: 15px;
+      }
     }
   }
-}
-
-// td.thumb-cell (not just .thumb-cell) so the grid placement below matches
-// ".table td"'s own specificity and wins, instead of getting pushed into
-// column 2 with every other cell.
-td.thumb-cell {
-  width: 40px;
-
-  @include media_mobile {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    width: auto;
-  }
-}
-
-.thumb {
-  display: block;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  object-fit: cover;
-
-  @include media_mobile {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    border-radius: 12px;
-  }
-}
-
-.thumb--empty {
-  background: $color-gray-100;
 }
 
 .status-badge {
@@ -420,7 +381,7 @@ td.thumb-cell {
   background: #e6f7ef;
   color: #147a52;
 
-  &--inactive {
+  &--cancelled {
     background: $color-gray-100;
     color: $color-gray-500;
   }

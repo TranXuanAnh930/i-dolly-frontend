@@ -33,7 +33,7 @@ export class ProductsService extends BaseService {
   // AlbumDetail/MerchDetail row (fields.detail_kind: 'album' | 'merch',
   // plus idol_id/group_id and whichever kind-specific fields apply) into
   // one request, so a product is never left without one — see
-  // ManagerProductFormPage.vue and the backend's ProductWithDetailCreate.
+  // ConsoleProductFormPage.vue and the backend's ProductWithDetailCreate.
   // Same multipart shape as create() above, just a different route/fields.
   static async createWithDetail (fields = {}) {
     try {
@@ -81,7 +81,7 @@ export class ProductsService extends BaseService {
 
   // GET /products/manager-products-page — manager/admin only (see
   // BaseService.getStaffPage). One bundled response for
-  // ManagerProductsPage's table: plain product rows only, no album_details.
+  // ConsoleProductsPage's table: plain product rows only, no album_details.
   // A manager always gets their own company's products plus any ownerless
   // merch (the backend's "ownerless = manageable by anyone" rule), so
   // manager screens pass no companyId — the server ignores one from a
@@ -93,7 +93,7 @@ export class ProductsService extends BaseService {
 
   // GET /products/manager-product-form-page — manager/admin only (see
   // BaseService.getStaffPage). One bundled response for
-  // ManagerProductFormPage: products (for the isEditing lookup) and the
+  // ConsoleProductFormPage: products (for the isEditing lookup) and the
   // idol/group owner pickers, scoped like getManagerProductsPage, plus
   // categories and colors (unscoped reference data). companyId is
   // admin-only, same as getManagerProductsPage.

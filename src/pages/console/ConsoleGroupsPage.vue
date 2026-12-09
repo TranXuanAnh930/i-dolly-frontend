@@ -1,73 +1,77 @@
 <template>
   <div class="wrapper crud-page">
     <div class="page-head">
-      <h2 class="page-head__title">{{ $t('managerProducts.title') }}</h2>
-      <router-link :to="{ name: 'admin-products-new' }" class="add-btn">{{ $t('managerProducts.addProduct') }}</router-link>
+      <h2 class="page-head__title">{{ $t('managerGroups.title') }}</h2>
+      <router-link v-if="$can('talent.manage') && companyId" :to="{ name: 'console-groups-new' }" class="add-btn">{{ $t('managerGroups.addGroup') }}</router-link>
     </div>
 
-    <div class="table-card" v-if="products.length">
+    <ConsoleCompanyPicker />
+    <p class="empty-note" v-if="!companyId">{{ $t('managerGroups.selectCompanyPrompt') }}</p>
+
+    <div class="table-card" v-else-if="visible.length">
       <table class="table">
         <thead>
           <tr>
-            <th></th>
             <th>{{ $t('common.name') }}</th>
-            <th>{{ $t('managerProducts.category') }}</th>
-            <th>{{ $t('managerProducts.price') }}</th>
-            <th>{{ $t('managerProducts.quantity') }}</th>
+            <th>{{ $t('managerGroups.debutDate') }}</th>
+            <th>{{ $t('common.description') }}</th>
             <th>{{ $t('common.status') }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="product in products" :key="product.id" :class="{ 'is-inactive': !product.is_active }">
-            <td class="thumb-cell">
-              <img v-if="resolveMediaUrl(product.image_url) && !brokenImageIds.has(product.id)" :src="resolveMediaUrl(product.image_url)" :alt="product.name" class="thumb" @error="onImageError(product.id)">
-              <span v-else class="thumb thumb--empty" aria-hidden="true"></span>
-            </td>
-            <td :data-label="$t('common.name')">{{ product.name }}</td>
-            <td :data-label="$t('managerProducts.category')">{{ product.category }}</td>
-            <td :data-label="$t('managerProducts.price')">&yen;{{ product.price.toLocaleString('en-US') }}</td>
-            <td :data-label="$t('managerProducts.quantity')">{{ product.quantity }}</td>
+          <tr v-for="group in visible" :key="group.id" :class="{ 'is-inactive': !group.is_active }">
+            <td :data-label="$t('common.name')">{{ group.name }}</td>
+            <td :data-label="$t('managerGroups.debutDate')">{{ group.debut_date || '—' }}</td>
+            <td class="description-cell" :data-label="$t('common.description')">{{ group.description || '—' }}</td>
             <td :data-label="$t('common.status')">
-              <span class="status-badge" :class="{ 'status-badge--inactive': !product.is_active }">
-                {{ product.is_active ? $t('common.statusActive') : $t('common.statusInactive') }}
+              <span class="status-badge" :class="{ 'status-badge--inactive': !group.is_active }">
+                {{ group.is_active ? $t('common.statusActive') : $t('common.statusInactive') }}
               </span>
             </td>
             <td class="actions">
-              <UiRowActions>
-                <router-link :to="{ name: 'admin-products-edit', params: { id: product.id } }">{{ $t('common.edit') }}</router-link>
-                <button v-if="product.is_active" type="button" class="danger" @click="deactivate(product)">{{ $t('common.deactivate') }}</button>
-                <button v-else type="button" @click="reactivate(product)">{{ $t('common.reactivate') }}</button>
+              <!-- Every action edits: none for a viewer, so no empty menu either. -->
+              <UiRowActions v-if="$can('talent.manage')">
+                <router-link :to="{ name: 'console-groups-edit', params: { id: group.id } }">{{ $t('common.edit') }}</router-link>
+                <button v-if="group.is_active" type="button" class="danger" @click="deactivate(group)">{{ $t('common.deactivate') }}</button>
+                <button v-else type="button" @click="reactivate(group)">{{ $t('common.reactivate') }}</button>
               </UiRowActions>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="empty-note" v-else>{{ $t('managerProducts.noResults') }}</p>
+    <p class="empty-note" v-else>{{ $t('managerGroups.noResults') }}</p>
 
     <p class="form-error" v-if="error">{{ error }}</p>
   </div>
 </template>
 
 <script>
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
 import UiRowActions from '@/components/UiRowActions.vue'
-import { ProductsService } from '@/services/store/products.service'
-import { resolveMediaUrl } from '@/utils/media'
+import consoleCompany from '@/mixins/consoleCompany'
+import { GroupsService } from '@/services/members/groups.service'
 
 export default {
-  name: 'AdminProductsPage',
+  name: 'ConsoleGroupsPage',
 
-  components: { UiRowActions },
+  components: { ConsoleCompanyPicker, UiRowActions },
+
+  mixins: [consoleCompany],
 
   data () {
     return {
-      products: [],
-      // Product ids whose image fails to load — falls back to the same
-      // empty-thumb placeholder as a product with no image (see
-      // ManagerProductsPage).
-      brokenImageIds: new Set(),
+      groups: [],
       error: ''
+    }
+  },
+
+  computed: {
+    // The working company's: staff get only their own from the server; an
+    // admin gets every company's and sees the picked one's.
+    visible () {
+      return this.ofCompany(this.groups)
     }
   },
 
@@ -76,43 +80,33 @@ export default {
   },
 
   methods: {
-    resolveMediaUrl,
     async fetchPage () {
       try {
-        // Products carry no direct company_id — the backend resolves one
-        // via album_details/lightstick_details when it can, and treats
-        // plain merch with neither as manageable by anyone. An admin isn't
-        // scoped, unlike a manager (see ManagerProductsPage); this page
-        // lists every company, so no company_id is passed (the service
-        // takes one for an admin screen that narrows to a company).
-        const response = await ProductsService.getManagerProductsPage()
-        this.products = response.data.products
+        const response = await GroupsService.getManagerGroupsPage()
+        this.groups = response.data.groups
       } catch (error) {
         if (!error.redirected) this.error = error.message
       }
     },
-    onImageError (productId) {
-      this.brokenImageIds.add(productId)
-    },
-    // "Delete" is a soft delete server-side (is_active=false) — the product
-    // leaves the store and fans' carts, but its row and order history stay,
-    // so it's offered as deactivate with reactivate as its undo (same as
-    // ManagerProductsPage).
-    async deactivate (product) {
-      if (!window.confirm(this.$t('managerProducts.confirmDeactivate', { name: product.name }))) return
+    // "Delete" is a soft delete server-side (sets is_active=false — see
+    // group_service.delete_group) rather than removing the row, so the
+    // confirm/action pair is named to match: deactivate, with reactivate
+    // as its undo, not a destructive "gone for good" delete.
+    async deactivate (group) {
+      if (!window.confirm(this.$t('common.confirmDeactivate', { name: group.name }))) return
       try {
-        await ProductsService.deactivate(product.id)
+        await GroupsService.remove(group.id)
         await this.fetchPage()
       } catch (error) {
-        if (!error.redirected) this.error = error.message
+        this.error = error.message
       }
     },
-    async reactivate (product) {
+    async reactivate (group) {
       try {
-        await ProductsService.reactivate(product.id)
+        await GroupsService.activate(group.id)
         await this.fetchPage()
       } catch (error) {
-        if (!error.redirected) this.error = error.message
+        this.error = error.message
       }
     }
   }
@@ -128,7 +122,7 @@ export default {
 
   // .wrapper's own side padding is overridden by the shorthand above; fine
   // on desktop where the wrapper is centered with room either side, but
-  // on a phone it leaves the cards flush against the screen edges.
+  // on a phone it leaves the content flush against the screen edges.
   @include media_mobile {
     padding: 20px 16px 80px;
   }
@@ -193,7 +187,6 @@ export default {
   th, td {
     padding: 12px 16px;
     text-align: left;
-    white-space: nowrap;
   }
 
   th {
@@ -203,6 +196,7 @@ export default {
     text-transform: uppercase;
     letter-spacing: .03em;
     border-bottom: 1px solid $color-line;
+    white-space: nowrap;
   }
 
   tbody tr {
@@ -219,11 +213,15 @@ export default {
     }
   }
 
-  // Same phone card as ManagerProductsPage: image filling the left half,
-  // the remaining columns stacked label-over-value in the right half (label
+  // A 5-column table (one of them free-text description) has no honest
+  // way to fit an iPhone's width — rather than a horizontally-scrolling
+  // strip, each row becomes its own card: the name across the top, debut
+  // date and status side by side beneath it (grid-auto-flow: dense pulls
+  // status up next to debut date, ahead of the full-width description
+  // that sits between them in the markup), then the description, then the
+  // row actions collapsed into a dropdown at the bottom right. Labels are
   // re-shown via data-label, kept in sync with the real <th> text/i18n
-  // above), and the row actions collapsed into a dropdown at the bottom of
-  // that right half.
+  // above. Same card as ConsoleIdolsPage, minus the photo half.
   @include media_mobile {
     display: block;
 
@@ -234,21 +232,17 @@ export default {
     tbody {
       display: block;
 
-      // 5 data rows sized to content, then a flexible last row for the
-      // actions — whatever height the image has beyond the text goes there,
-      // pinning the actions toggle to the image's bottom edge.
       tr {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        grid-template-rows: repeat(5, auto) 1fr;
+        grid-auto-flow: row dense;
         column-gap: 14px;
-        row-gap: 8px;
+        row-gap: 10px;
         padding: 16px;
       }
     }
 
     td {
-      grid-column: 2;
       display: block;
       min-width: 0;
       padding: 0;
@@ -265,44 +259,36 @@ export default {
         letter-spacing: .03em;
         color: $color-gray-500;
       }
+
+      // Name — the card's heading, so full width and a touch heavier.
+      &:first-child {
+        grid-column: 1 / -1;
+        font-weight: 700;
+        font-size: 15px;
+      }
     }
   }
 }
 
-// td.thumb-cell (not just .thumb-cell) so the grid placement below matches
-// ".table td"'s own specificity and wins, instead of getting pushed into
-// column 2 with every other cell.
-td.thumb-cell {
-  width: 40px;
+// td.description-cell (not just .description-cell) so the mobile override
+// below matches ".table td"'s own specificity and actually wins instead of
+// losing the cascade tie to it.
+td.description-cell {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
+  // Truncating to one line only makes sense in the table's own column
+  // width — in the stacked mobile card there's a full-width line to work
+  // with, so let it wrap instead of clipping silently.
   @include media_mobile {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    width: auto;
+    grid-column: 1 / -1;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
   }
-}
-
-.thumb {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  object-fit: cover;
-
-  @include media_mobile {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    border-radius: 12px;
-  }
-}
-
-// A product with no image renders nothing here otherwise, collapsing
-// that row shorter than every other row in the table (there's nothing
-// else in a row to keep it at the same height).
-.thumb--empty {
-  display: block;
-  background: $color-gray-100;
 }
 
 .status-badge {
@@ -327,9 +313,10 @@ td.thumb-cell {
 .actions {
   display: flex;
   gap: 8px;
+  white-space: nowrap;
 
   @include media_mobile {
-    align-self: end;
+    grid-column: 2;
   }
 
   a, button {

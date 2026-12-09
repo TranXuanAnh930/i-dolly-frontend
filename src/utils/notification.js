@@ -38,10 +38,10 @@ export function notificationLink (item) {
   }
   if (item.type === 'lottery_result' || item.type === 'lottery_registered') return `/history/lottery/${item.lottery_entry_id}`
   if (['lottery_draw_triggered', 'lottery_draw_failed'].includes(item.type)) {
-    return { name: 'manager-events-edit', params: { id: item.concert_id } }
+    return { name: 'console-events-edit', params: { id: item.concert_id } }
   }
   if (item.type === 'lottery_draw_completed') {
-    return { name: 'manager-events-lottery-results', params: { id: item.concert_id } }
+    return { name: 'console-events-lottery-results', params: { id: item.concert_id } }
   }
   return '/notifications'
 }

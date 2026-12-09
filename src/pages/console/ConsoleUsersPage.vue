@@ -99,7 +99,7 @@ const SEARCH_DELAY_MS = 300
 // ("Make owner": how an existing company gets its owner), make admin / fan.
 // Any change ends the user's sessions server-side.
 export default {
-  name: 'AdminUsersPage',
+  name: 'ConsoleUsersPage',
 
   components: { UiRowActions },
 

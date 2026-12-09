@@ -4,6 +4,8 @@
       <h2 class="page-head__title">{{ $t('managerOrders.title') }}</h2>
     </div>
 
+    <ConsoleCompanyPicker />
+
     <div class="table-card" v-if="orders.length">
       <table class="table">
         <thead>
@@ -68,7 +70,9 @@
 <script>
 import { format, parseISO } from 'date-fns'
 
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
 import UiRowActions from '@/components/UiRowActions.vue'
+import consoleCompany from '@/mixins/consoleCompany'
 import { OrderService } from '@/services/store/order.service'
 import { useToastStore } from '@/store/toast'
 import { hasNextPage, totalPagesFrom } from '@/utils/pagination'
@@ -77,9 +81,11 @@ const PAGE_SIZE = 10
 const SHIPPABLE_STATUSES = ['pending', 'processing']
 
 export default {
-  name: 'ManagerOrdersPage',
+  name: 'ConsoleOrdersPage',
 
-  components: { UiRowActions },
+  components: { ConsoleCompanyPicker, UiRowActions },
+
+  mixins: [consoleCompany],
 
   data () {
     return {
@@ -106,6 +112,13 @@ export default {
     }
   },
 
+  watch: {
+    companyId () {
+      this.page = 1
+      this.fetchPage()
+    }
+  },
+
   created () {
     this.fetchPage()
   },
@@ -115,7 +128,7 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        const response = await OrderService.getManagerOrdersPage({ page: this.page, limit: this.limit })
+        const response = await OrderService.getManagerOrdersPage({ companyId: this.picksCompany ? this.companyId : '', page: this.page, limit: this.limit })
         this.orders = response.data.data
         this.total = typeof response.data.count === 'number' ? response.data.count : null
         // Rows went away since the last page was loaded (e.g. another tab):

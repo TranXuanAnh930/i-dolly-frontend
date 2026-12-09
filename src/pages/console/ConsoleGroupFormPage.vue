@@ -1,8 +1,11 @@
 <template>
   <div class="wrapper crud-page">
-    <router-link :to="{ name: 'manager-groups' }" class="back-link">&larr; {{ $t('managerGroupForm.backToGroups') }}</router-link>
+    <router-link :to="{ name: 'console-groups' }" class="back-link">&larr; {{ $t('managerGroupForm.backToGroups') }}</router-link>
 
-    <div class="form-wrap">
+    <ConsoleCompanyPicker v-if="!isEditing" />
+    <p class="empty-note" v-if="!formCompanyId && !isEditing">{{ $t('managerGroupForm.selectCompanyPrompt') }}</p>
+
+    <div class="form-wrap" v-else>
       <h3 class="form-card__title">{{ isEditing ? $t('managerGroupForm.editTitle') : $t('managerGroupForm.addTitle') }}</h3>
 
       <form class="form-card" @submit.prevent="save">
@@ -28,7 +31,7 @@
         <p class="form-error" v-if="error">{{ error }}<span v-if="apiErrorDetail" class="form-error__detail">{{ apiErrorDetail }}</span></p>
 
         <div class="form-actions">
-          <router-link :to="{ name: 'manager-groups' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
+          <router-link :to="{ name: 'console-groups' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
           <button type="submit" class="save-btn" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
         </div>
       </form>
@@ -37,6 +40,8 @@
 </template>
 
 <script>
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
+import consoleCompany from '@/mixins/consoleCompany'
 import { GroupsService } from '@/services/members/groups.service'
 import { useToastStore } from '@/store/toast'
 import apiFormErrors from '@/mixins/apiFormErrors'
@@ -46,9 +51,11 @@ function emptyForm () {
 }
 
 export default {
-  name: 'ManagerGroupFormPage',
+  name: 'ConsoleGroupFormPage',
 
-  mixins: [apiFormErrors],
+  components: { ConsoleCompanyPicker },
+
+  mixins: [apiFormErrors, consoleCompany],
 
   props: {
     id: { type: String, default: null }
@@ -70,12 +77,11 @@ export default {
     group () {
       return this.isEditing ? this.groups.find(g => g.id === this.id) : null
     },
-    // A manager is always scoped to their own company; on edit the group's
-    // own (immutable) company applies — see AdminGroupFormPage for the
-    // admin equivalent, which picks a company via a dropdown on create.
-    companyId () {
+    // The group's own (immutable) company on edit; the console's working
+    // company on create.
+    formCompanyId () {
       if (this.isEditing) return this.group ? this.group.company_id : ''
-      return this.$currentUser.company_id
+      return this.companyId
     }
   },
 
@@ -124,9 +130,9 @@ export default {
           await GroupsService.update(this.id, fields)
           useToastStore().add({ type: 'success', message: this.$t('managerGroupForm.updateSuccess') })
         } else {
-          await GroupsService.create({ ...fields, company_id: this.companyId })
+          await GroupsService.create({ ...fields, company_id: this.formCompanyId })
         }
-        this.$router.push({ name: 'manager-groups' })
+        this.$router.push({ name: 'console-groups' })
       } catch (error) {
         this.error = this.applyApiError(error)
         // applyApiError already toasted a permission error.
@@ -152,6 +158,13 @@ export default {
   @include media_mobile {
     padding: 20px 16px 80px;
   }
+}
+
+.empty-note {
+  font-family: $font-content;
+  font-size: 14px;
+  color: $color-gray-500;
+  padding: 20px 0;
 }
 
 .back-link {

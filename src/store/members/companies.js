@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 
 import { CompaniesService } from '@/services/members/companies.service'
 
-// Admin-only (AdminCompaniesPage) — nothing on the public side reads
-// company data directly, so this store exists solely for that page.
+// Admin-only: the Companies page and the console company picker. Nothing on
+// the public side reads company data directly.
 export const useCompaniesStore = defineStore('companies', {
   state: () => ({
     companies: [],

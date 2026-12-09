@@ -56,7 +56,7 @@ export function isStaffAccount (user) {
 // company, or a deactivated one). Anyone else: the storefront.
 export function staffHomeFor (user) {
   if (!user || !user.id) return { name: 'events' }
-  if (user.role === 'admin') return { name: 'admin-companies' }
-  if (user.role === 'manager') return can(user, P.consoleRead) ? { name: 'manager-events' } : { name: 'manager-unavailable' }
+  if (user.role === 'admin') return { name: 'console-companies' }
+  if (user.role === 'manager') return can(user, P.consoleRead) ? { name: 'console-events' } : { name: 'console-unavailable' }
   return { name: 'events' }
 }

@@ -13,6 +13,21 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **One console for managers and admins (F5).** The manager and admin consoles are merged into
+  one at `/console/*` (`pages/console/`); the eight pages that existed twice (idols, groups,
+  events, products and their forms) are now one each. The header's console menu shows each link
+  for the permission its page needs, so an admin gets the company pages and Companies, Users and
+  the Audit log together, and an owner gets Team. A manager works on their own company; an admin
+  picks a company once (**Company** picker), kept for the tab's session across pages and reloads
+  and cleared on logout. Idols, groups and events wait for a pick; products and orders list every
+  company until one is picked. New in the product form: an admin can create a **platform
+  product** (no company, no release details). The events table keeps the old admin table's
+  **Cancel event** (for anyone with `event.manage`); the lottery draw is run from the event's form,
+  where it waits until every open entry window has closed. The old `/manager/*` and `/admin/*`
+  URLs redirect to the same page under `/console/`. Tests: `e2e/console.spec.js` (14 cases: the
+  redirects, the menu per account, the picker across pages, creating in the picked company, the
+  platform product, cancelling an event), unit tests for the console store and company context and for the guard's
+  own-company rule; every existing spec now uses the `/console/` URLs.
 - **Live end-to-end tests for the authorization redesign (F4).** `e2e/live/rbac.live.spec.js`
   against a real backend: an admin invites a company's first owner, who accepts through the
   emailed link and logs in to the console; the owner invites a viewer, who reads the console but

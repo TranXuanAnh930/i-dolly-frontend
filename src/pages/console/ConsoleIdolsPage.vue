@@ -2,105 +2,93 @@
   <div class="wrapper crud-page">
     <div class="page-head">
       <h2 class="page-head__title">{{ $t('managerIdols.title') }}</h2>
-      <router-link v-if="companyId" :to="{ name: 'admin-idols-new', query: { company_id: companyId } }" class="add-btn">{{ $t('managerIdols.addIdol') }}</router-link>
+      <router-link v-if="$can('talent.manage') && companyId" :to="{ name: 'console-idols-new' }" class="add-btn">{{ $t('managerIdols.addIdol') }}</router-link>
     </div>
 
-    <label class="company-picker">
-      <span>{{ $t('common.company') }}</span>
-      <select v-model="selectedCompanyId">
-        <option value="">{{ $t('common.selectCompanyPlaceholder') }}</option>
-        <option v-for="company in companiesStore.companies" :key="company.id" :value="company.id">{{ company.name }}</option>
-      </select>
-    </label>
-
+    <ConsoleCompanyPicker />
     <p class="empty-note" v-if="!companyId">{{ $t('managerIdols.selectCompanyPrompt') }}</p>
 
-    <template v-else>
-      <div class="table-card" v-if="myIdols.length">
-        <table class="table">
-          <thead>
-            <tr>
-              <th></th>
-              <th>{{ $t('common.name') }}</th>
-              <th>{{ $t('managerIdols.group') }}</th>
-              <th>{{ $t('idolDetail.hometown') }}</th>
-              <th>{{ $t('common.status') }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="idol in myIdols" :key="idol.id" :class="{ 'is-inactive': !idol.is_active }">
-              <td class="thumb-cell">
-                <img v-if="resolveMediaUrl(idol.profile_image_url) && !brokenImageIds.has(idol.id)" :src="resolveMediaUrl(idol.profile_image_url)" :alt="idol.name" class="thumb" @error="onImageError(idol.id)">
-                <span v-else class="thumb thumb--empty" aria-hidden="true"></span>
-              </td>
-              <td :data-label="$t('common.name')">{{ idol.name }}</td>
-              <td :data-label="$t('managerIdols.group')">{{ groupName(idol.group_id) }}</td>
-              <td :data-label="$t('idolDetail.hometown')">{{ idol.hometown || '—' }}</td>
-              <td :data-label="$t('common.status')">
-                <span class="status-badge" :class="{ 'status-badge--inactive': !idol.is_active }">
-                  {{ idol.is_active ? $t('common.statusActive') : $t('common.statusInactive') }}
-                </span>
-              </td>
-              <td class="actions">
-                <UiRowActions>
-                  <router-link :to="{ name: 'admin-idols-edit', params: { id: idol.id } }">{{ $t('common.edit') }}</router-link>
-                  <button v-if="idol.is_active" type="button" class="danger" @click="deactivate(idol)">{{ $t('common.deactivate') }}</button>
-                  <button v-else type="button" @click="reactivate(idol)">{{ $t('common.reactivate') }}</button>
-                </UiRowActions>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="empty-note" v-else>{{ $t('managerIdols.noResults') }}</p>
-    </template>
+    <div class="table-card" v-else-if="visible.length">
+      <table class="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>{{ $t('common.name') }}</th>
+            <th>{{ $t('managerIdols.group') }}</th>
+            <th>{{ $t('idolDetail.hometown') }}</th>
+            <th>{{ $t('common.status') }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="idol in visible" :key="idol.id" :class="{ 'is-inactive': !idol.is_active }">
+            <td class="thumb-cell">
+              <img v-if="resolveMediaUrl(idol.profile_image_url) && !brokenImageIds.has(idol.id)" :src="resolveMediaUrl(idol.profile_image_url)" :alt="idol.name" class="thumb" @error="onImageError(idol.id)">
+              <span v-else class="thumb thumb--empty" aria-hidden="true"></span>
+            </td>
+            <td :data-label="$t('common.name')">{{ idol.name }}</td>
+            <td :data-label="$t('managerIdols.group')">{{ groupName(idol.group_id) }}</td>
+            <td :data-label="$t('idolDetail.hometown')">{{ idol.hometown || '—' }}</td>
+            <td :data-label="$t('common.status')">
+              <span class="status-badge" :class="{ 'status-badge--inactive': !idol.is_active }">
+                {{ idol.is_active ? $t('common.statusActive') : $t('common.statusInactive') }}
+              </span>
+            </td>
+            <td class="actions">
+              <!-- Every action edits: none for a viewer, so no empty menu either. -->
+              <UiRowActions v-if="$can('talent.manage')">
+                <router-link :to="{ name: 'console-idols-edit', params: { id: idol.id } }">{{ $t('common.edit') }}</router-link>
+                <button v-if="idol.is_active" type="button" class="danger" @click="deactivate(idol)">{{ $t('common.deactivate') }}</button>
+                <button v-else type="button" @click="reactivate(idol)">{{ $t('common.reactivate') }}</button>
+              </UiRowActions>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="empty-note" v-else>{{ $t('managerIdols.noResults') }}</p>
 
     <p class="form-error" v-if="error">{{ error }}</p>
   </div>
 </template>
 
 <script>
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
 import UiRowActions from '@/components/UiRowActions.vue'
+import consoleCompany from '@/mixins/consoleCompany'
 import { IdolsService } from '@/services/members/idols.service'
-import { useCompaniesStore } from '@/store/members/companies'
 import { resolveMediaUrl } from '@/utils/media'
 
 export default {
-  name: 'AdminIdolsPage',
+  name: 'ConsoleIdolsPage',
 
-  components: { UiRowActions },
+  components: { ConsoleCompanyPicker, UiRowActions },
+
+  mixins: [consoleCompany],
 
   data () {
     return {
       idols: [],
       groups: [],
-      selectedCompanyId: '',
       // Idol ids whose profile image fails to load — falls back to the same
-      // empty-thumb placeholder as an idol with no photo (see ManagerIdolsPage).
+      // empty-thumb placeholder as an idol with no photo, rather than the
+      // browser's broken-image icon and alt text (glaring at the half-card
+      // width the photo takes up on phones).
       brokenImageIds: new Set(),
       error: ''
     }
   },
 
   computed: {
-    companiesStore () {
-      return useCompaniesStore()
-    },
-    // Unlike a manager (always scoped to their own company — see
-    // ManagerIdolsPage), an admin isn't tied to any single company and
-    // picks one to manage here.
-    companyId () {
-      return this.selectedCompanyId
-    },
-    myIdols () {
-      return this.idols.filter(idol => idol.company_id === this.companyId)
+    // The working company's: staff get only their own from the server; an
+    // admin gets every company's and sees the picked one's.
+    visible () {
+      return this.ofCompany(this.idols)
     }
   },
 
   created () {
     this.fetchPage()
-    this.companiesStore.fetchAll()
   },
 
   methods: {
@@ -193,34 +181,6 @@ export default {
   }
 }
 
-.company-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 280px;
-
-  @include media_mobile {
-    max-width: none;
-  }
-
-  span {
-    font-family: $font-content;
-    font-weight: 700;
-    font-size: 12px;
-    color: $color-gray-500;
-  }
-
-  select {
-    border: 1.5px solid $color-line;
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-family: $font-content;
-    font-size: 14px;
-    color: $color-ink;
-    background: $color-white;
-  }
-}
-
 .empty-note {
   font-family: $font-content;
   font-size: 14px;
@@ -248,6 +208,7 @@ export default {
   th, td {
     padding: 12px 16px;
     text-align: left;
+    white-space: nowrap;
   }
 
   th {
@@ -257,7 +218,6 @@ export default {
     text-transform: uppercase;
     letter-spacing: .03em;
     border-bottom: 1px solid $color-line;
-    white-space: nowrap;
   }
 
   tbody tr {
@@ -274,11 +234,12 @@ export default {
     }
   }
 
-  // Same phone card as ManagerIdolsPage: photo filling the left half, the
-  // remaining columns stacked label-over-value in the right half (label
-  // re-shown via data-label, kept in sync with the real <th> text/i18n
-  // above), and the row actions collapsed into a dropdown at the bottom of
-  // that right half.
+  // A 6-column table has no honest way to fit an iPhone's width — rather
+  // than leave it as a horizontally-scrolling strip, each row becomes its
+  // own card: photo filling the left half, the remaining columns stacked
+  // label-over-value in the right half (label re-shown via data-label, kept
+  // in sync with the real <th> text/i18n above), and the row actions
+  // collapsed into a dropdown at the bottom of that right half.
   @include media_mobile {
     display: block;
 
@@ -384,6 +345,7 @@ td.thumb-cell {
 
   @include media_mobile {
     align-self: end;
+    justify-content: flex-end;
   }
 
   a, button {

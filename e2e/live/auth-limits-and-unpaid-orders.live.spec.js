@@ -90,7 +90,7 @@ test.describe('manager orders: Ship only for paid orders', () => {
     await sql(`UPDATE orders SET status = 'pending' WHERE id = '${orders[unpaid.id].id}'`)
 
     await uiLogin(page, seeded.managerNova)
-    await page.goto('/manager/orders')
+    await page.goto('/console/orders')
     const row = product => page.locator('tbody tr').filter({ hasText: fan.email }).filter({ hasText: product.name })
 
     await expect(row(paid).getByRole('button', { name: 'Ship' })).toBeVisible()

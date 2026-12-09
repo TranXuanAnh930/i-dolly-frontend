@@ -62,8 +62,8 @@ import { hasNextPage, totalPagesFrom } from '@/utils/pagination'
 
 const PAGE_SIZE = 20
 
-// The audit log, newest first: an owner's company (ManagerActivityPage) or
-// the whole platform for an admin (AdminAuditPage, which passes `companies`
+// The audit log, newest first: an owner's company (ConsoleActivityPage) or
+// the whole platform for an admin (ConsoleAuditPage, which passes `companies`
 // to add a company column and filter). `fetchPage(params)` returns the
 // service's promise of { page, limit, count, data }.
 export default {

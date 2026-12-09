@@ -12,7 +12,7 @@ const nav = page => page.locator('ul.menu')
 test.describe('a viewer (console.read only)', () => {
   test('reads the products table with no way to change it', async ({ page }) => {
     await mockApi(page, { user: users.viewer, routes: productsPage })
-    await page.goto('/manager/products')
+    await page.goto('/console/products')
 
     const row = page.locator('tbody tr', { hasText: 'Lightstick' })
     await expect(row).toBeVisible()
@@ -24,9 +24,9 @@ test.describe('a viewer (console.read only)', () => {
 
   test('has no Orders link, and a typed orders URL lands on the events console', async ({ page }) => {
     const api = await mockApi(page, { user: users.viewer, routes: { 'GET concerts/manager-events-page': { body: { concerts: [], venues: [] } } } })
-    await page.goto('/manager/orders')
+    await page.goto('/console/orders')
 
-    await expect(page).toHaveURL(/\/manager\/events$/)
+    await expect(page).toHaveURL(/\/console\/events$/)
     await expect(nav(page).getByRole('link', { name: 'Products' })).toBeVisible()
     await expect(nav(page).getByRole('link', { name: 'Orders' })).toHaveCount(0)
     expect(api.callsTo('GET order/manager-orders-page')).toHaveLength(0)
@@ -35,7 +35,7 @@ test.describe('a viewer (console.read only)', () => {
 
 test('an editor keeps every action', async ({ page }) => {
   await mockApi(page, { user: users.manager, routes: productsPage })
-  await page.goto('/manager/products')
+  await page.goto('/console/products')
 
   const row = page.locator('tbody tr', { hasText: 'Lightstick' })
   await expect(row.getByRole('link', { name: 'Edit' })).toBeVisible()
@@ -47,9 +47,9 @@ test('an editor keeps every action', async ({ page }) => {
 test('a deactivated company\'s manager sees why the console is closed', async ({ page }) => {
   const closed = { ...users.manager, permissions: [], company: { ...users.manager.company, is_active: false } }
   await mockApi(page, { user: closed })
-  await page.goto('/manager/events')
+  await page.goto('/console/events')
 
-  await expect(page).toHaveURL(/\/manager\/unavailable$/)
+  await expect(page).toHaveURL(/\/console\/unavailable$/)
   await expect(page.getByRole('heading', { name: 'Your company\'s account is deactivated' })).toBeVisible()
   await expect(nav(page).getByRole('link', { name: 'Products' })).toHaveCount(0)
 })

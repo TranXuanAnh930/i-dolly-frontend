@@ -1,44 +1,43 @@
 <template>
   <div class="wrapper crud-page">
     <div class="page-head">
-      <h2 class="page-head__title">{{ $t('managerGroups.title') }}</h2>
-      <router-link v-if="$can('talent.manage')" :to="{ name: 'manager-groups-new' }" class="add-btn">{{ $t('managerGroups.addGroup') }}</router-link>
+      <h2 class="page-head__title">{{ $t('adminCompanies.title') }}</h2>
+      <router-link :to="{ name: 'console-companies-new' }" class="add-btn">{{ $t('adminCompanies.addCompany') }}</router-link>
     </div>
 
-    <div class="table-card" v-if="groups.length">
+    <div class="table-card" v-if="companiesStore.companies.length">
       <table class="table">
         <thead>
           <tr>
             <th>{{ $t('common.name') }}</th>
-            <th>{{ $t('managerGroups.debutDate') }}</th>
-            <th>{{ $t('common.description') }}</th>
+            <th>{{ $t('adminCompanies.contactEmail') }}</th>
             <th>{{ $t('common.status') }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="group in groups" :key="group.id" :class="{ 'is-inactive': !group.is_active }">
-            <td :data-label="$t('common.name')">{{ group.name }}</td>
-            <td :data-label="$t('managerGroups.debutDate')">{{ group.debut_date || '—' }}</td>
-            <td class="description-cell" :data-label="$t('common.description')">{{ group.description || '—' }}</td>
+          <tr v-for="company in companiesStore.companies" :key="company.id" :data-company="company.name">
+            <td :data-label="$t('common.name')">{{ company.name }}</td>
+            <td :data-label="$t('adminCompanies.contactEmail')">{{ company.contact_email || '—' }}</td>
             <td :data-label="$t('common.status')">
-              <span class="status-badge" :class="{ 'status-badge--inactive': !group.is_active }">
-                {{ group.is_active ? $t('common.statusActive') : $t('common.statusInactive') }}
+              <span class="status-badge" :class="{ 'status-badge--inactive': company.is_active === false }">
+                {{ company.is_active === false ? $t('adminCompanies.deactivated') : $t('common.statusActive') }}
               </span>
             </td>
             <td class="actions">
-              <!-- Every action edits: none for a viewer, so no empty menu either. -->
-              <UiRowActions v-if="$can('talent.manage')">
-                <router-link :to="{ name: 'manager-groups-edit', params: { id: group.id } }">{{ $t('common.edit') }}</router-link>
-                <button v-if="group.is_active" type="button" class="danger" @click="deactivate(group)">{{ $t('common.deactivate') }}</button>
-                <button v-else type="button" @click="reactivate(group)">{{ $t('common.reactivate') }}</button>
+              <UiRowActions>
+                <router-link :to="{ name: 'console-companies-edit', params: { id: company.id } }">{{ $t('common.edit') }}</router-link>
+                <router-link :to="{ name: 'console-company-invitations', params: { id: company.id } }">{{ $t('adminCompanies.invitations') }}</router-link>
+                <button v-if="company.is_active === false" type="button" @click="setActive(company, true)">{{ $t('common.reactivate') }}</button>
+                <button v-else type="button" class="danger" @click="setActive(company, false)">{{ $t('common.deactivate') }}</button>
+                <button type="button" class="danger" @click="remove(company)">{{ $t('common.delete') }}</button>
               </UiRowActions>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="empty-note" v-else>{{ $t('managerGroups.noResults') }}</p>
+    <p class="empty-note" v-else>{{ $t('adminCompanies.noResults') }}</p>
 
     <p class="form-error" v-if="error">{{ error }}</p>
   </div>
@@ -46,53 +45,45 @@
 
 <script>
 import UiRowActions from '@/components/UiRowActions.vue'
-import { GroupsService } from '@/services/members/groups.service'
+import { useCompaniesStore } from '@/store/members/companies'
 
 export default {
-  name: 'ManagerGroupsPage',
+  name: 'ConsoleCompaniesPage',
 
   components: { UiRowActions },
 
   data () {
     return {
-      groups: [],
       error: ''
     }
   },
 
+  computed: {
+    companiesStore () {
+      return useCompaniesStore()
+    }
+  },
+
   created () {
-    this.fetchPage()
+    this.companiesStore.fetchAll()
   },
 
   methods: {
-    async fetchPage () {
+    // A deactivated company's managers are refused on every staff route; its
+    // public pages stay. Reactivating gives them their access back.
+    async setActive (company, isActive) {
+      if (!isActive && !window.confirm(this.$t('adminCompanies.confirmDeactivate', { name: company.name }))) return
+      this.error = ''
       try {
-        // Already just this manager's company — the server scopes it; see
-        // AdminGroupsPage for the admin equivalent, which picks a company
-        // via a dropdown.
-        const response = await GroupsService.getManagerGroupsPage()
-        this.groups = response.data.groups
+        await this.companiesStore.setActive(company.id, isActive)
       } catch (error) {
         if (!error.redirected) this.error = error.message
       }
     },
-    // "Delete" is a soft delete server-side (sets is_active=false — see
-    // group_service.delete_group) rather than removing the row, so the
-    // confirm/action pair is named to match: deactivate, with reactivate
-    // as its undo, not a destructive "gone for good" delete.
-    async deactivate (group) {
-      if (!window.confirm(this.$t('common.confirmDeactivate', { name: group.name }))) return
+    async remove (company) {
+      if (!window.confirm(this.$t('common.confirmDelete', { name: company.name }))) return
       try {
-        await GroupsService.remove(group.id)
-        await this.fetchPage()
-      } catch (error) {
-        this.error = error.message
-      }
-    },
-    async reactivate (group) {
-      try {
-        await GroupsService.activate(group.id)
-        await this.fetchPage()
+        await this.companiesStore.removeCompany(company.id)
       } catch (error) {
         this.error = error.message
       }
@@ -110,7 +101,7 @@ export default {
 
   // .wrapper's own side padding is overridden by the shorthand above; fine
   // on desktop where the wrapper is centered with room either side, but
-  // on a phone it leaves the content flush against the screen edges.
+  // on a phone it leaves the cards flush against the screen edges.
   @include media_mobile {
     padding: 20px 16px 80px;
   }
@@ -175,6 +166,7 @@ export default {
   th, td {
     padding: 12px 16px;
     text-align: left;
+    white-space: nowrap;
   }
 
   th {
@@ -184,7 +176,6 @@ export default {
     text-transform: uppercase;
     letter-spacing: .03em;
     border-bottom: 1px solid $color-line;
-    white-space: nowrap;
   }
 
   tbody tr {
@@ -193,23 +184,12 @@ export default {
     &:last-child {
       border-bottom: none;
     }
-
-    // Dims the row's data but not its actions cell — otherwise the phone
-    // dropdown menu opened from an inactive row renders see-through too.
-    &.is-inactive td:not(.actions) {
-      opacity: .55;
-    }
   }
 
-  // A 5-column table (one of them free-text description) has no honest
-  // way to fit an iPhone's width — rather than a horizontally-scrolling
-  // strip, each row becomes its own card: the name across the top, debut
-  // date and status side by side beneath it (grid-auto-flow: dense pulls
-  // status up next to debut date, ahead of the full-width description
-  // that sits between them in the markup), then the description, then the
-  // row actions collapsed into a dropdown at the bottom right. Labels are
-  // re-shown via data-label, kept in sync with the real <th> text/i18n
-  // above. Same card as ManagerIdolsPage, minus the photo half.
+  // Same phone card as the other admin/manager lists: name across the top,
+  // contact email label-over-value beneath it (label re-shown via
+  // data-label, kept in sync with the real <th> text/i18n above), and the
+  // row actions collapsed into a dropdown at the bottom right.
   @include media_mobile {
     display: block;
 
@@ -223,7 +203,6 @@ export default {
       tr {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        grid-auto-flow: row dense;
         column-gap: 14px;
         row-gap: 10px;
         padding: 16px;
@@ -258,53 +237,12 @@ export default {
   }
 }
 
-// td.description-cell (not just .description-cell) so the mobile override
-// below matches ".table td"'s own specificity and actually wins instead of
-// losing the cascade tie to it.
-td.description-cell {
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  // Truncating to one line only makes sense in the table's own column
-  // width — in the stacked mobile card there's a full-width line to work
-  // with, so let it wrap instead of clipping silently.
-  @include media_mobile {
-    grid-column: 1 / -1;
-    max-width: none;
-    overflow: visible;
-    text-overflow: clip;
-    white-space: normal;
-  }
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-family: $font-content;
-  font-weight: 700;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: .02em;
-  background: #e6f7ef;
-  color: #147a52;
-
-  &--inactive {
-    background: $color-gray-100;
-    color: $color-gray-500;
-  }
-}
-
 .actions {
   display: flex;
   gap: 8px;
-  white-space: nowrap;
 
   @include media_mobile {
-    grid-column: 2;
+    align-self: end;
   }
 
   a, button {
@@ -350,5 +288,22 @@ td.description-cell {
   font-family: $font-content;
   font-size: 13px;
   font-weight: 700;
+}
+
+.status-badge {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: $font-content;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  background: #e6f7ef;
+  color: #147a52;
+
+  &--inactive {
+    background: $color-gray-100;
+    color: $color-gray-500;
+  }
 }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <div class="wrapper crud-page">
-    <router-link :to="{ name: 'manager-products' }" class="back-link">&larr; {{ $t('managerProductSales.backToProducts') }}</router-link>
+    <router-link :to="{ name: 'console-products' }" class="back-link">&larr; {{ $t('managerProductSales.backToProducts') }}</router-link>
 
     <div class="page-head">
       <h2 class="page-head__title">{{ $t('managerProductSales.title', { name: productName }) }}</h2>
@@ -53,7 +53,7 @@ import { hasNextPage, totalPagesFrom } from '@/utils/pagination'
 const PAGE_SIZE = 10
 
 export default {
-  name: 'ManagerProductSalesPage',
+  name: 'ConsoleProductSalesPage',
 
   props: {
     id: { type: String, required: true }

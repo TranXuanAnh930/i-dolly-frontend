@@ -1,6 +1,8 @@
 <template>
   <div class="wrapper crud-page">
-    <router-link :to="{ name: 'manager-products' }" class="back-link">&larr; {{ $t('managerProductForm.backToProducts') }}</router-link>
+    <router-link :to="{ name: 'console-products' }" class="back-link">&larr; {{ $t('managerProductForm.backToProducts') }}</router-link>
+
+    <ConsoleCompanyPicker v-if="!isEditing" />
 
     <div class="form-wrap">
       <h3 class="form-card__title">{{ isEditing ? $t('managerProductForm.editTitle') : $t('managerProductForm.addTitle') }}</h3>
@@ -56,7 +58,7 @@
              into one request. Ownership (idol/group) is immutable once set
              (AlbumDetailUpdate/MerchDetailUpdate both exclude it server-side)
              so those two fields lock the same way price does above. -->
-        <template v-if="form.category_id">
+        <template v-if="form.category_id && hasDetail">
           <h4 class="section-title">{{ $t(isEditing ? 'managerProductForm.detailsTitle' : 'managerProductForm.attachToTitle') }}</h4>
 
           <div class="field-grid">
@@ -70,28 +72,31 @@
                 <select v-model="detail.ownerType">
                   <option value="idol">{{ $t('managerProductForm.ownerTypeIdol') }}</option>
                   <option value="group">{{ $t('managerProductForm.ownerTypeGroup') }}</option>
+                  <option v-if="$can('platform.catalog')" value="platform">{{ $t('managerProductForm.ownerTypePlatform') }}</option>
                 </select>
+                <span class="field__hint" v-if="detail.ownerType === 'platform'">{{ $t('managerProductForm.platformHint') }}</span>
+                <span class="field__hint" v-else-if="!companyId">{{ $t('managerProductForm.selectCompanyHint') }}</span>
                 <span v-if="fieldError('ownerType')" class="field__error">{{ fieldError('ownerType') }}</span>
               </label>
               <label class="field" v-if="detail.ownerType === 'idol'">
                 <span class="field__label">{{ $t('managerProductForm.idol') }}</span>
                 <select v-model="detail.idol_id" required>
                   <option value="" disabled>{{ $t('managerProductForm.selectIdolPlaceholder') }}</option>
-                  <option v-for="idol in idols" :key="idol.id" :value="idol.id">{{ idol.name }}</option>
+                  <option v-for="idol in companyIdols" :key="idol.id" :value="idol.id">{{ idol.name }}</option>
                 </select>
                 <span v-if="fieldError('idol_id')" class="field__error">{{ fieldError('idol_id') }}</span>
               </label>
-              <label class="field" v-else>
+              <label class="field" v-else-if="detail.ownerType === 'group'">
                 <span class="field__label">{{ $t('managerProductForm.group') }}</span>
                 <select v-model="detail.group_id" required>
                   <option value="" disabled>{{ $t('managerProductForm.selectGroupPlaceholder') }}</option>
-                  <option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option>
+                  <option v-for="group in companyGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
                 </select>
                 <span v-if="fieldError('group_id')" class="field__error">{{ fieldError('group_id') }}</span>
               </label>
             </template>
 
-            <template v-if="detailKind === 'album'">
+            <template v-if="!isPlatformProduct && detailKind === 'album'">
               <label class="field">
                 <span class="field__label">{{ $t('managerProductForm.releaseDate') }}</span>
                 <input type="date" v-model="detail.release_date">
@@ -111,7 +116,7 @@
                 <span v-if="fieldError('format')" class="field__error">{{ fieldError('format') }}</span>
               </label>
             </template>
-            <template v-else>
+            <template v-else-if="!isPlatformProduct">
               <label class="field">
                 <span class="field__label">{{ $t('managerProductForm.edition') }}</span>
                 <input v-model="detail.edition">
@@ -132,7 +137,7 @@
         <p class="form-error" v-if="error">{{ error }}<span v-if="apiErrorDetail" class="form-error__detail">{{ apiErrorDetail }}</span></p>
 
         <div class="form-actions">
-          <router-link :to="{ name: 'manager-products' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
+          <router-link :to="{ name: 'console-products' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
           <button type="submit" class="save-btn" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
         </div>
       </form>
@@ -141,6 +146,8 @@
 </template>
 
 <script>
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
+import consoleCompany from '@/mixins/consoleCompany'
 import { ProductsService } from '@/services/store/products.service'
 import { AlbumDetailsService } from '@/services/store/albumDetails.service'
 import { MerchDetailsService } from '@/services/store/merchDetails.service'
@@ -154,7 +161,7 @@ function emptyForm () {
 
 function emptyDetailForm () {
   return {
-    ownerType: 'idol', // 'idol' | 'group' — which of idol_id/group_id is sent
+    ownerType: 'idol', // 'idol' | 'group' | 'platform' (no owner, no detail row)
     idol_id: '',
     group_id: '',
     release_date: '',
@@ -166,9 +173,11 @@ function emptyDetailForm () {
 }
 
 export default {
-  name: 'ManagerProductFormPage',
+  name: 'ConsoleProductFormPage',
 
-  mixins: [apiFormErrors],
+  components: { ConsoleCompanyPicker },
+
+  mixins: [apiFormErrors, consoleCompany],
 
   props: {
     id: { type: String, default: null }
@@ -205,6 +214,24 @@ export default {
     product () {
       return this.isEditing ? this.products.find(p => p.id === this.id) : null
     },
+    // A platform product belongs to no company and has no album/merch detail
+    // row (POST /products/add_product, platform.catalog only).
+    isPlatformProduct () {
+      return !this.isEditing && this.detail.ownerType === 'platform'
+    },
+    // The detail section: always on create (its owner select offers the
+    // platform option); on edit only when the product has a detail row.
+    hasDetail () {
+      return !this.isEditing || this.detailLoaded
+    },
+    // Owners to attach a new product to: the working company's (an admin
+    // gets every company's from the server).
+    companyIdols () {
+      return this.ofCompany(this.idols)
+    },
+    companyGroups () {
+      return this.ofCompany(this.groups)
+    },
     selectedCategory () {
       return this.categories.find(c => c.id === this.form.category_id) || null
     },
@@ -226,6 +253,11 @@ export default {
   },
 
   watch: {
+    // A picked idol/group belongs to the company it was picked under.
+    companyId () {
+      this.detail.idol_id = ''
+      this.detail.group_id = ''
+    },
     product: {
       immediate: true,
       async handler (product) {
@@ -256,9 +288,9 @@ export default {
   methods: {
     async fetchPage () {
       try {
-        // products and the idol/group pickers come back already scoped to
-        // this manager's company (plus ownerless merch) by the server — see
-        // AdminProductFormPage for the unscoped admin equivalent.
+        // Staff get their own company's products and idols/groups; an admin
+        // gets every company's, and the owner pickers narrow to the picked
+        // company.
         const response = await ProductsService.getManagerProductFormPage()
         this.products = response.data.products
         this.categories = response.data.categories
@@ -306,7 +338,7 @@ export default {
         return
       }
       const ownerId = this.detail.ownerType === 'idol' ? this.detail.idol_id : this.detail.group_id
-      if (!this.isEditing && !ownerId) {
+      if (!this.isEditing && !this.isPlatformProduct && !ownerId) {
         this.error = this.$t('managerProductForm.errorOwnerRequired')
         return
       }
@@ -340,6 +372,8 @@ export default {
           }
           if (this.imageFile) await ProductsService.uploadImage(this.id, this.imageFile)
           useToastStore().add({ type: 'success', message: this.$t('managerProductForm.updateSuccess') })
+        } else if (this.isPlatformProduct) {
+          await ProductsService.create({ ...fields, image: this.imageFile })
         } else {
           const isAlbum = this.detailKind === 'album'
           await ProductsService.createWithDetail({
@@ -355,7 +389,7 @@ export default {
             color_id: isAlbum ? null : (this.detail.color_id || null)
           })
         }
-        this.$router.push({ name: 'manager-products' })
+        this.$router.push({ name: 'console-products' })
       } catch (error) {
         this.error = this.applyApiError(error)
         // applyApiError already toasted a permission error.

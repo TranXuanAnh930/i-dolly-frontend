@@ -1,8 +1,11 @@
 <template>
   <div class="wrapper crud-page">
-    <router-link :to="{ name: 'manager-events' }" class="back-link">&larr; {{ $t('managerEventForm.backToEvents') }}</router-link>
+    <router-link :to="{ name: 'console-events' }" class="back-link">&larr; {{ $t('managerEventForm.backToEvents') }}</router-link>
 
-    <div class="form-wrap">
+    <ConsoleCompanyPicker v-if="!isEditing" />
+    <p class="empty-note" v-if="!formCompanyId && !isEditing">{{ $t('managerEventForm.selectCompanyPrompt') }}</p>
+
+    <div class="form-wrap" v-else>
       <h3 class="form-card__title">{{ isEditing ? $t('managerEventForm.editTitle') : $t('managerEventForm.addTitle') }}</h3>
 
       <form class="form-card" @submit.prevent="save">
@@ -55,7 +58,7 @@
         <p class="form-error" v-if="error">{{ error }}<span v-if="apiErrorDetail" class="form-error__detail">{{ apiErrorDetail }}</span></p>
 
         <div class="form-actions">
-          <router-link :to="{ name: 'manager-events' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
+          <router-link :to="{ name: 'console-events' }" class="cancel-btn">{{ $t('common.cancel') }}</router-link>
           <button type="submit" class="save-btn" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
         </div>
       </form>
@@ -175,7 +178,7 @@
         <p class="form-error" v-if="drawFailed">{{ $t('managerEvents.lotteryDrawFailed') }}</p>
         <div class="form-actions">
           <button v-if="$can('lottery.draw')" type="button" class="save-btn" :disabled="!canDrawLottery || drawInProgress" @click="runLotteryDraw">{{ drawInProgress ? $t('managerEvents.lotteryDrawRunning') : $t('managerEvents.runLotteryDraw') }}</button>
-          <router-link v-if="isEditing && $can('buyer.read')" :to="{ name: 'manager-events-lottery-results', params: { id }, query: { title: form.title } }" class="cancel-btn">{{ $t('managerEventForm.viewLotteryResults') }}</router-link>
+          <router-link v-if="isEditing && $can('buyer.read')" :to="{ name: 'console-events-lottery-results', params: { id }, query: { title: form.title } }" class="cancel-btn">{{ $t('managerEventForm.viewLotteryResults') }}</router-link>
         </div>
       </div>
     </div>
@@ -185,6 +188,8 @@
 <script>
 import { format, parseISO } from 'date-fns'
 
+import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
+import consoleCompany from '@/mixins/consoleCompany'
 import { ConcertsService } from '@/services/events/concerts.service'
 import { TicketTypesService } from '@/services/events/ticketTypes.service'
 import { LotteryService } from '@/services/events/lottery.service'
@@ -236,9 +241,11 @@ function emptyCampaignForm (saleMethod) {
 }
 
 export default {
-  name: 'ManagerEventFormPage',
+  name: 'ConsoleEventFormPage',
 
-  mixins: [apiFormErrors],
+  components: { ConsoleCompanyPicker },
+
+  mixins: [apiFormErrors, consoleCompany],
 
   props: {
     id: { type: String, default: null }
@@ -275,13 +282,11 @@ export default {
     concert () {
       return this.isEditing ? this.concerts.find(c => c.id === this.id) : null
     },
-    // A manager is always scoped to their own company; on edit the
-    // concert's own (immutable) company applies — see AdminEventFormPage
-    // for the admin equivalent, which picks a company via a dropdown on
-    // create.
-    companyId () {
+    // The concert's own (immutable) company on edit; the console's working
+    // company on create.
+    formCompanyId () {
       if (this.isEditing) return this.concert ? this.concert.company_id : ''
-      return this.$currentUser.company_id
+      return this.companyId
     },
     // Based on the concert's status as originally loaded, not the
     // in-progress `form.status` selection — picking "Cancelled" in the
@@ -307,7 +312,7 @@ export default {
       return this.openLotteryCampaigns.every(campaign => new Date(campaign.entry_end_at) < now)
     },
     // Owned by the store, not this page, so the state survives navigating
-    // between here and the admin events table mid-draw — see store/events/
+    // between here and the console events table mid-draw — see store/events/
     // lotteryDraw.js for how the outcome is actually detected.
     drawInProgress () {
       return useLotteryDrawStore().isDrawing(this.id)
@@ -531,11 +536,11 @@ export default {
           // the list — ticket types/campaigns can only be added once the
           // concert itself exists, so this is where a manager needs to
           // land next anyway.
-          const response = await ConcertsService.create({ ...fields, company_id: this.companyId })
-          this.$router.push({ name: 'manager-events-edit', params: { id: response.data.id } })
+          const response = await ConcertsService.create({ ...fields, company_id: this.formCompanyId })
+          this.$router.push({ name: 'console-events-edit', params: { id: response.data.id } })
           return
         }
-        this.$router.push({ name: 'manager-events' })
+        this.$router.push({ name: 'console-events' })
       } catch (error) {
         this.error = this.applyApiError(error)
         // applyApiError already toasted a permission error.

@@ -2,7 +2,7 @@
   <div class="wrapper crud-page">
     <div class="page-head">
       <h2 class="page-head__title">{{ $t('managerTeam.title') }}</h2>
-      <router-link v-if="$can('audit.read')" :to="{ name: 'manager-activity' }" class="head-link">{{ $t('managerTeam.activityLink') }} &rarr;</router-link>
+      <router-link v-if="$can('audit.read')" :to="{ name: 'console-activity' }" class="head-link">{{ $t('managerTeam.activityLink') }} &rarr;</router-link>
     </div>
 
     <!-- Members -->
@@ -70,7 +70,7 @@ const ROLES = ['owner', 'editor', 'viewer']
 // resend, revoke; InvitationsPanel). Every change ends the member's sessions server-side; the
 // last owner can't step down (409 last_owner) while anyone else is left.
 export default {
-  name: 'ManagerTeamPage',
+  name: 'ConsoleTeamPage',
 
   components: { InvitationsPanel },
 

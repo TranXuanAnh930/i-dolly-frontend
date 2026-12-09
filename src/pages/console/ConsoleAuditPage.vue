@@ -15,7 +15,7 @@ import { useCompaniesStore } from '@/store/members/companies'
 // The whole audit log (platform.users): every company's events and the
 // platform-wide ones, filterable by company.
 export default {
-  name: 'AdminAuditPage',
+  name: 'ConsoleAuditPage',
 
   components: { AuditLogTable },
 
