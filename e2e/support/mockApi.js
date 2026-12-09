@@ -7,10 +7,25 @@
 export const API_ORIGIN = 'http://localhost:8000'
 export const APP_ORIGIN = 'http://localhost:8080'
 
+// /profile/me as the backend sends it: `permissions` per the role matrix
+// (backend docs/api-spec.md §0), and `company` for a manager.
+const EDITOR = ['console.read', 'buyer.read', 'talent.manage', 'event.manage', 'lottery.draw', 'product.manage',
+  'order.fulfil', 'lookup.manage']
+const ADMIN = [...EDITOR, 'members.manage', 'audit.read', 'platform.companies', 'platform.users', 'platform.catalog',
+  'platform.tickets', 'platform.orders']
+const company = role => ({ id: 'c-1', name: 'Nova Entertainment', role, is_active: true })
+
 export const users = {
-  fan: { id: 'u-fan', role: 'fan', company_id: null, name: 'Fan Tester', email: 'fan@example.com' },
-  manager: { id: 'u-manager', role: 'manager', company_id: 'c-1', name: 'Manager Tester', email: 'manager@example.com' },
-  admin: { id: 'u-admin', role: 'admin', company_id: null, name: 'Admin Tester', email: 'admin@example.com' }
+  fan: { id: 'u-fan', role: 'fan', company_id: null, company_role: null, company: null, permissions: [], name: 'Fan Tester', email: 'fan@example.com' },
+  manager: {
+    id: 'u-manager', role: 'manager', company_id: 'c-1', company_role: 'editor', company: company('editor'),
+    permissions: EDITOR, name: 'Manager Tester', email: 'manager@example.com'
+  },
+  viewer: {
+    id: 'u-viewer', role: 'manager', company_id: 'c-1', company_role: 'viewer', company: company('viewer'),
+    permissions: ['console.read'], name: 'Viewer Tester', email: 'viewer@example.com'
+  },
+  admin: { id: 'u-admin', role: 'admin', company_id: null, company_role: null, company: null, permissions: ADMIN, name: 'Admin Tester', email: 'admin@example.com' }
 }
 
 // AuthService only base64-decodes the payload to read `exp`; the signature

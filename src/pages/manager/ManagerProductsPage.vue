@@ -12,7 +12,7 @@
         </svg>
         <input type="text" class="search-field__input" v-model="search" :placeholder="$t('managerProducts.searchPlaceholder')">
       </div>
-      <router-link :to="{ name: 'manager-products-new' }" class="add-btn">{{ $t('managerProducts.addProduct') }}</router-link>
+      <router-link v-if="$can('product.manage')" :to="{ name: 'manager-products-new' }" class="add-btn">{{ $t('managerProducts.addProduct') }}</router-link>
     </div>
 
     <div class="table-card" v-if="filteredProducts.length">
@@ -45,10 +45,10 @@
             </td>
             <td class="actions">
               <UiRowActions>
-                <router-link :to="{ name: 'manager-products-edit', params: { id: product.id } }">{{ $t('common.edit') }}</router-link>
+                <router-link v-if="$can('product.manage')" :to="{ name: 'manager-products-edit', params: { id: product.id } }">{{ $t('common.edit') }}</router-link>
                 <router-link :to="{ name: 'manager-products-sales', params: { id: product.id }, query: { name: product.name } }">{{ $t('managerProducts.viewSales') }}</router-link>
-                <button v-if="product.is_active" type="button" class="danger" @click="deactivate(product)">{{ $t('common.deactivate') }}</button>
-                <button v-else type="button" @click="reactivate(product)">{{ $t('common.reactivate') }}</button>
+                <button v-if="product.is_active && $can('product.manage')" type="button" class="danger" @click="deactivate(product)">{{ $t('common.deactivate') }}</button>
+                <button v-else-if="$can('product.manage')" type="button" @click="reactivate(product)">{{ $t('common.reactivate') }}</button>
               </UiRowActions>
             </td>
           </tr>

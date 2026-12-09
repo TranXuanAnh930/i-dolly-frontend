@@ -2,6 +2,7 @@ import { useUserStore } from '@/store/auth/user'
 import { useAuthStore } from '@/store/auth/auth'
 import { AuthService } from '@/services/auth/auth.service'
 import { setRouteTitle } from '@/utils/pageTitle'
+import { can, staffHomeFor } from '@/utils/permissions'
 
 /**
  * Current user state initialization
@@ -41,10 +42,8 @@ function isRestoringSession () {
 export function redirectSettingsRootMiddleware (to, from, next) {
   // No role yet while a session restore is pending: stay put (the layout
   // shows the reconnect notice) and route by role once it's loaded.
-  const role = useUserStore().currentUser.role
-  if (to.name === 'settings-root' && role) {
-    return next({ name: role === 'admin' ? 'admin-companies' : 'manager-events' })
-  }
+  const currentUser = useUserStore().currentUser
+  if (to.name === 'settings-root' && currentUser.role) return next(staffHomeFor(currentUser))
   next()
 }
 
@@ -56,23 +55,24 @@ export function redirectSettingsRootMiddleware (to, from, next) {
  * Groups/Store like any other visitor if they navigate there directly.
  */
 export function redirectManagerHomeMiddleware (to, from, next) {
-  if (to.name === 'events' && useUserStore().currentUser.role === 'manager') {
-    return next({ name: 'manager-events' })
-  }
+  const currentUser = useUserStore().currentUser
+  if (to.name === 'events' && currentUser.role === 'manager') return next(staffHomeFor(currentUser))
   next()
 }
 
 /**
- * Check access permission to auth routes, to routes restricted to specific
- * roles (manager/admin sections) via `meta.roles`, and to fan-facing pages
- * hidden from specific roles via `meta.excludeRoles` (e.g. history/contact/
- * about for managers and admins — the header hides those links too, this
- * just covers a typed URL or old bookmark).
+ * Check access to auth routes; to the manager and admin consoles via
+ * `meta.roles` (the account type picks the console); to a console page via
+ * `meta.permission` (what the account may do there, e.g. a viewer has no
+ * orders page); and to fan-facing pages hidden from staff via
+ * `meta.excludeRoles` (history/contact/about — the header hides those links
+ * too, this just covers a typed URL or old bookmark).
  */
 export function checkAccessMiddleware (to, from, next) {
   const currentUser = useUserStore().currentUser
   const isAuthRoute = to.matched.some(item => item.meta.isAuth)
   const requiredRoles = to.matched.flatMap(item => item.meta.roles || [])
+  const requiredPermissions = to.matched.map(item => item.meta.permission).filter(Boolean)
   const excludedRoles = to.matched.flatMap(item => item.meta.excludeRoles || [])
 
   // While a session restore is pending, let a route that needs a user
@@ -81,11 +81,13 @@ export function checkAccessMiddleware (to, from, next) {
   if ((isAuthRoute || requiredRoles.length) && isRestoringSession()) return next()
   if (isAuthRoute && !currentUser.id) return next({ name: 'login' })
   if (requiredRoles.length && !requiredRoles.includes(currentUser.role)) return next({ name: 'events' })
-  // Back to each role's own home: an admin's is Companies; 'events' itself
-  // bounces a manager on to their own events page (redirectManagerHomeMiddleware).
-  if (currentUser.role && excludedRoles.includes(currentUser.role)) {
-    return next({ name: currentUser.role === 'admin' ? 'admin-companies' : 'events' })
+  // Missing a permission: back to the console home, or to the page saying
+  // why there's no console. Never to the page refused, so this can't loop.
+  if (requiredPermissions.some(permission => !can(currentUser, permission))) {
+    const home = staffHomeFor(currentUser)
+    return next(home.name === to.name ? { name: 'events' } : home)
   }
+  if (currentUser.role && excludedRoles.includes(currentUser.role)) return next(staffHomeFor(currentUser))
   next()
 }
 

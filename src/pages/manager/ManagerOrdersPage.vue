@@ -155,7 +155,7 @@ export default {
     // those (400 order_not_paid). A 403 or a stale-row order_not_paid is
     // handled in shipOrder's catch rather than pre-checked here.
     canShip (order) {
-      return order.status === 'confirmed' &&
+      return this.$can('order.fulfil') && order.status === 'confirmed' &&
         !!order.shippingstatus && SHIPPABLE_STATUSES.includes(order.shippingstatus.status)
     },
     async shipOrder (order) {

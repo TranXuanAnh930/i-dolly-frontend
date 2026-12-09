@@ -65,7 +65,18 @@ export default {
     ticket_type_concert_mismatch: 'That ticket type doesn\'t belong to this event.',
     product_detail_kind_conflict: 'This product already has details of a different kind.',
     concert_capacity_exceeded: 'The ticket quantities add up to more than the venue\'s capacity.',
-    duplicate_ticket_type: 'This event already has that ticket type.'
+    duplicate_ticket_type: 'This event already has that ticket type.',
+    // Access and teams (backend RBAC redesign; docs/frontend-tasks/rbac-handoff.md there).
+    forbidden_permission: 'You need the “{permission}” permission to do that.',
+    no_company: 'Your account isn\'t attached to a company. Contact an administrator.',
+    company_inactive: 'This company is deactivated. An administrator can reactivate it.',
+    company_not_empty: 'This company has concerts, idols, groups or managers, so it can\'t be deleted. Deactivate it instead.',
+    last_owner: 'Name another owner first (or revoke the pending invitations, if nobody else is left).',
+    invitation_pending: 'This email already has a pending invitation. Resend that one instead.',
+    invitation_invalid: 'This invitation link is invalid or has expired. Ask for a new one.',
+    email_in_use: 'An account with this email already exists. Ask an administrator for help.',
+    cannot_change_self: 'You can\'t demote or deactivate your own account.',
+    not_company_staff: 'Only a company\'s staff have a company role.'
   },
   // Browser tab titles — route meta.titleKey points here (see utils/pageTitle.js).
   pageTitle: {
@@ -98,6 +109,7 @@ export default {
     forgotPassword: 'Forgot password',
     resetPassword: 'Reset password',
     notFound: 'Page not found',
+    consoleUnavailable: 'Console unavailable',
     idols: 'Idols',
     addIdol: 'Add idol',
     editIdol: 'Edit idol',
@@ -835,6 +847,34 @@ export default {
     noResults: 'No units yet.'
   },
 
+  // Permission names, for "You need the … permission" (keys: the permission with _ for .).
+  permissionNames: {
+    console_read: 'View the console',
+    buyer_read: 'See buyers',
+    talent_manage: 'Manage idols and groups',
+    event_manage: 'Manage events',
+    lottery_draw: 'Run lottery draws',
+    product_manage: 'Manage products',
+    order_fulfil: 'Ship orders',
+    members_manage: 'Manage the team',
+    audit_read: 'See the activity log',
+    lookup_manage: 'Manage colours, positions and genres',
+    platform_companies: 'Manage companies',
+    platform_users: 'Manage users',
+    platform_catalog: 'Manage the catalog',
+    platform_tickets: 'Manage tickets',
+    platform_orders: 'Override shipping'
+  },
+  consoleUnavailable: {
+    eyebrow: 'Console unavailable',
+    noCompanyTitle: 'Your account isn\'t attached to a company',
+    noCompanySub: 'A manager account works for one company. Ask an administrator to add you to yours.',
+    inactiveTitle: 'Your company\'s account is deactivated',
+    inactiveSub: 'Its console is closed until an administrator reactivates it. Your account and its data are kept.',
+    noAccessTitle: 'You don\'t have access to the console',
+    noAccessSub: 'Ask your company\'s owner or an administrator for access.',
+    goToStore: 'Go to the store'
+  },
   notFoundPage: {
     eyebrow: '404 Error',
     title: 'Off the Setlist',

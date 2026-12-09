@@ -46,19 +46,22 @@
 
           <ul class="menu" :class="{ 'is-open': mobileOpen }">
             <template v-if="isStaff">
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-idols` }" class="menu__link">{{ $t('managerIdols.title') }}</router-link>
-              </li>
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-groups` }" class="menu__link">{{ $t('managerGroups.title') }}</router-link>
-              </li>
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-events` }" class="menu__link">{{ $t('managerEvents.title') }}</router-link>
-              </li>
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-products` }" class="menu__link">{{ $t('managerProducts.title') }}</router-link>
-              </li>
-              <li v-if="!isAdmin">
+              <template v-if="$can('console.read')">
+                <li>
+                  <router-link :to="{ name: `${settingsPrefix}-idols` }" class="menu__link">{{ $t('managerIdols.title') }}</router-link>
+                </li>
+                <li>
+                  <router-link :to="{ name: `${settingsPrefix}-groups` }" class="menu__link">{{ $t('managerGroups.title') }}</router-link>
+                </li>
+                <li>
+                  <router-link :to="{ name: `${settingsPrefix}-events` }" class="menu__link">{{ $t('managerEvents.title') }}</router-link>
+                </li>
+                <li>
+                  <router-link :to="{ name: `${settingsPrefix}-products` }" class="menu__link">{{ $t('managerProducts.title') }}</router-link>
+                </li>
+              </template>
+              <!-- Buyer names and addresses: not for a viewer (no buyer.read). -->
+              <li v-if="!isAdmin && $can('buyer.read')">
                 <router-link :to="{ name: 'manager-orders' }" class="menu__link">{{ $t('managerOrders.title') }}</router-link>
               </li>
               <li v-if="isAdmin">
@@ -173,7 +176,7 @@ export default {
       return useNotificationStore().unreadCount
     },
     isStaff () {
-      return ['manager', 'admin'].includes(this.$currentUser.role)
+      return this.$isStaff
     },
     isAdmin () {
       return this.$currentUser.role === 'admin'

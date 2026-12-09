@@ -97,7 +97,7 @@ export default {
     // links — see checkAccessMiddleware's meta.excludeRoles for the
     // matching route block.
     isStaff () {
-      return ['manager', 'admin'].includes(this.$currentUser.role)
+      return this.$isStaff
     }
   },
 

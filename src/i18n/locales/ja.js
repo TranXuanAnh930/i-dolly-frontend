@@ -65,7 +65,18 @@ export default {
     ticket_type_concert_mismatch: 'この券種はこのイベントのものではありません。',
     product_detail_kind_conflict: 'この商品にはすでに別の種類の詳細情報があります。',
     concert_capacity_exceeded: '券種の合計枚数が会場の収容人数を超えています。',
-    duplicate_ticket_type: 'このイベントにはすでに同じ券種があります。'
+    duplicate_ticket_type: 'このイベントにはすでに同じ券種があります。',
+    // アクセスとチーム（バックエンドの RBAC の再設計。そちらの docs/frontend-tasks/rbac-handoff_JP.md）。
+    forbidden_permission: 'この操作には「{permission}」の権限が必要です。',
+    no_company: 'このアカウントは事務所に紐付いていません。管理者に連絡してください。',
+    company_inactive: 'この事務所は無効化されています。管理者が再び有効化できます。',
+    company_not_empty: 'この事務所には公演、アイドル、グループ、マネージャーがあるため削除できません。代わりに無効化してください。',
+    last_owner: '先に別のオーナーを指名してください（他に誰もいなければ、保留中の招待を取り消してください）。',
+    invitation_pending: 'このメールアドレスにはすでに保留中の招待があります。そちらを再送してください。',
+    invitation_invalid: 'この招待リンクは無効か期限切れです。新しいリンクを依頼してください。',
+    email_in_use: 'このメールアドレスのアカウントはすでにあります。管理者に相談してください。',
+    cannot_change_self: '自分自身のアカウントを降格または無効化することはできません。',
+    not_company_staff: '事務所のロールを持てるのは事務所のスタッフだけです。'
   },
   // Browser tab titles — route meta.titleKey points here (see utils/pageTitle.js).
   pageTitle: {
@@ -98,6 +109,7 @@ export default {
     forgotPassword: 'パスワードをお忘れの方',
     resetPassword: 'パスワード再設定',
     notFound: 'ページが見つかりません',
+    consoleUnavailable: 'コンソールを利用できません',
     idols: 'アイドル',
     addIdol: 'アイドルを追加',
     editIdol: 'アイドルを編集',
@@ -835,6 +847,34 @@ export default {
     noResults: 'ユニットはまだありません。'
   },
 
+  // 権限の名前。「… の権限が必要です」に使う（キーは権限の . を _ にしたもの）。
+  permissionNames: {
+    console_read: 'コンソールの閲覧',
+    buyer_read: '購入者の閲覧',
+    talent_manage: 'アイドルとグループの管理',
+    event_manage: 'イベントの管理',
+    lottery_draw: '抽選の実行',
+    product_manage: '商品の管理',
+    order_fulfil: '注文の発送',
+    members_manage: 'チームの管理',
+    audit_read: 'アクティビティのログの閲覧',
+    lookup_manage: 'カラー、ポジション、ジャンルの管理',
+    platform_companies: '事務所の管理',
+    platform_users: 'ユーザーの管理',
+    platform_catalog: 'カタログの管理',
+    platform_tickets: 'チケットの管理',
+    platform_orders: '発送の上書き'
+  },
+  consoleUnavailable: {
+    eyebrow: 'コンソールを利用できません',
+    noCompanyTitle: 'このアカウントは事務所に紐付いていません',
+    noCompanySub: 'マネージャーのアカウントは 1 つの事務所で使います。管理者に事務所への追加を依頼してください。',
+    inactiveTitle: '事務所のアカウントは無効化されています',
+    inactiveSub: '管理者が再び有効化するまでコンソールは閉じています。アカウントとそのデータは残ります。',
+    noAccessTitle: 'コンソールへのアクセス権がありません',
+    noAccessSub: '事務所のオーナーか管理者にアクセス権を依頼してください。',
+    goToStore: 'ストアへ'
+  },
   notFoundPage: {
     eyebrow: '404エラー',
     title: 'セットリストにないページです',

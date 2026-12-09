@@ -2,7 +2,7 @@
   <div class="wrapper crud-page">
     <div class="page-head">
       <h2 class="page-head__title">{{ $t('managerIdols.title') }}</h2>
-      <router-link :to="{ name: 'manager-idols-new' }" class="add-btn">{{ $t('managerIdols.addIdol') }}</router-link>
+      <router-link v-if="$can('talent.manage')" :to="{ name: 'manager-idols-new' }" class="add-btn">{{ $t('managerIdols.addIdol') }}</router-link>
     </div>
 
     <div class="table-card" v-if="idols.length">
@@ -32,7 +32,8 @@
               </span>
             </td>
             <td class="actions">
-              <UiRowActions>
+              <!-- Every action edits: none for a viewer, so no empty menu either. -->
+              <UiRowActions v-if="$can('talent.manage')">
                 <router-link :to="{ name: 'manager-idols-edit', params: { id: idol.id } }">{{ $t('common.edit') }}</router-link>
                 <button v-if="idol.is_active" type="button" class="danger" @click="deactivate(idol)">{{ $t('common.deactivate') }}</button>
                 <button v-else type="button" @click="reactivate(idol)">{{ $t('common.reactivate') }}</button>

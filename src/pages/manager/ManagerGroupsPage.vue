@@ -2,7 +2,7 @@
   <div class="wrapper crud-page">
     <div class="page-head">
       <h2 class="page-head__title">{{ $t('managerGroups.title') }}</h2>
-      <router-link :to="{ name: 'manager-groups-new' }" class="add-btn">{{ $t('managerGroups.addGroup') }}</router-link>
+      <router-link v-if="$can('talent.manage')" :to="{ name: 'manager-groups-new' }" class="add-btn">{{ $t('managerGroups.addGroup') }}</router-link>
     </div>
 
     <div class="table-card" v-if="groups.length">
@@ -27,7 +27,8 @@
               </span>
             </td>
             <td class="actions">
-              <UiRowActions>
+              <!-- Every action edits: none for a viewer, so no empty menu either. -->
+              <UiRowActions v-if="$can('talent.manage')">
                 <router-link :to="{ name: 'manager-groups-edit', params: { id: group.id } }">{{ $t('common.edit') }}</router-link>
                 <button v-if="group.is_active" type="button" class="danger" @click="deactivate(group)">{{ $t('common.deactivate') }}</button>
                 <button v-else type="button" @click="reactivate(group)">{{ $t('common.reactivate') }}</button>

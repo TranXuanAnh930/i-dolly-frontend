@@ -1,3 +1,4 @@
+import { P } from '@/utils/permissions'
 import eventsPage from '../pages/events/EventsPage.vue'
 import eventDetailPage from '../pages/events/EventDetailPage.vue'
 import ticketPurchasePage from '../pages/events/TicketPurchasePage.vue'
@@ -29,6 +30,7 @@ import resetPasswordPage from '../pages/auth/ResetPasswordPage.vue'
 import notFoundPage from '../pages/static/NotFound.vue'
 
 import managerIdolsPage from '../pages/manager/ManagerIdolsPage.vue'
+import managerUnavailablePage from '../pages/manager/ManagerUnavailablePage.vue'
 import managerIdolFormPage from '../pages/manager/ManagerIdolFormPage.vue'
 import managerGroupsPage from '../pages/manager/ManagerGroupsPage.vue'
 import managerGroupFormPage from '../pages/manager/ManagerGroupFormPage.vue'
@@ -252,107 +254,115 @@ export const routes = [
   // --- manager: always scoped to the current user's own company (no
   // picker — see ManagerIdolsPage.vue and friends) ---
   {
+    // A manager who may not use the console (no company, or a deactivated
+    // one): staffHomeFor() sends them here rather than to an empty console.
+    path: '/manager/unavailable',
+    name: 'manager-unavailable',
+    component: managerUnavailablePage,
+    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.consoleUnavailable' }
+  },
+  {
     path: '/manager/idols',
     name: 'manager-idols',
     component: managerIdolsPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.idols' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.consoleRead, titleKey: 'pageTitle.idols' }
   },
   {
     path: '/manager/idols/new',
     name: 'manager-idols-new',
     component: managerIdolFormPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.addIdol' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.talentManage, titleKey: 'pageTitle.addIdol' }
   },
   {
     path: '/manager/idols/:id/edit',
     name: 'manager-idols-edit',
     component: managerIdolFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.editIdol' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.talentManage, titleKey: 'pageTitle.editIdol' }
   },
   {
     path: '/manager/groups',
     name: 'manager-groups',
     component: managerGroupsPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.groups' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.consoleRead, titleKey: 'pageTitle.groups' }
   },
   {
     path: '/manager/groups/new',
     name: 'manager-groups-new',
     component: managerGroupFormPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.addGroup' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.talentManage, titleKey: 'pageTitle.addGroup' }
   },
   {
     path: '/manager/groups/:id/edit',
     name: 'manager-groups-edit',
     component: managerGroupFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.editGroup' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.talentManage, titleKey: 'pageTitle.editGroup' }
   },
   {
     path: '/manager/events',
     name: 'manager-events',
     component: managerEventsPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.events' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.consoleRead, titleKey: 'pageTitle.events' }
   },
   {
     path: '/manager/events/new',
     name: 'manager-events-new',
     component: managerEventFormPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.addEvent' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.eventManage, titleKey: 'pageTitle.addEvent' }
   },
   {
     path: '/manager/events/:id/edit',
     name: 'manager-events-edit',
     component: managerEventFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.editEvent' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.eventManage, titleKey: 'pageTitle.editEvent' }
   },
   {
     path: '/manager/events/:id/sales',
     name: 'manager-events-sales',
     component: managerEventSalesPage,
     props: true,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.eventSales' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.consoleRead, titleKey: 'pageTitle.eventSales' }
   },
   {
     path: '/manager/events/:id/lottery-results',
     name: 'manager-events-lottery-results',
     component: managerLotteryResultsPage,
     props: true,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.lotteryResults' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.buyerRead, titleKey: 'pageTitle.lotteryResults' }
   },
   {
     path: '/manager/products',
     name: 'manager-products',
     component: managerProductsPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.products' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.consoleRead, titleKey: 'pageTitle.products' }
   },
   {
     path: '/manager/products/new',
     name: 'manager-products-new',
     component: managerProductFormPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.addProduct' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.productManage, titleKey: 'pageTitle.addProduct' }
   },
   {
     path: '/manager/products/:id/edit',
     name: 'manager-products-edit',
     component: managerProductFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.editProduct' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.productManage, titleKey: 'pageTitle.editProduct' }
   },
   {
     path: '/manager/products/:id/sales',
     name: 'manager-products-sales',
     component: managerProductSalesPage,
     props: true,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.productSales' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.consoleRead, titleKey: 'pageTitle.productSales' }
   },
   {
     path: '/manager/orders',
     name: 'manager-orders',
     component: managerOrdersPage,
-    meta: { isAuth: true, roles: ['manager'], titleKey: 'pageTitle.orders' }
+    meta: { isAuth: true, roles: ['manager'], permission: P.buyerRead, titleKey: 'pageTitle.orders' }
   },
 
   // --- admin: unscoped, picks a company via the same picker manager
@@ -361,103 +371,103 @@ export const routes = [
     path: '/admin/idols',
     name: 'admin-idols',
     component: adminIdolsPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.idols' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.consoleRead, titleKey: 'pageTitle.idols' }
   },
   {
     path: '/admin/idols/new',
     name: 'admin-idols-new',
     component: adminIdolFormPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.addIdol' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.talentManage, titleKey: 'pageTitle.addIdol' }
   },
   {
     path: '/admin/idols/:id/edit',
     name: 'admin-idols-edit',
     component: adminIdolFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.editIdol' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.talentManage, titleKey: 'pageTitle.editIdol' }
   },
   {
     path: '/admin/groups',
     name: 'admin-groups',
     component: adminGroupsPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.groups' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.consoleRead, titleKey: 'pageTitle.groups' }
   },
   {
     path: '/admin/groups/new',
     name: 'admin-groups-new',
     component: adminGroupFormPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.addGroup' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.talentManage, titleKey: 'pageTitle.addGroup' }
   },
   {
     path: '/admin/groups/:id/edit',
     name: 'admin-groups-edit',
     component: adminGroupFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.editGroup' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.talentManage, titleKey: 'pageTitle.editGroup' }
   },
   {
     path: '/admin/events',
     name: 'admin-events',
     component: adminEventsPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.events' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.consoleRead, titleKey: 'pageTitle.events' }
   },
   {
     path: '/admin/events/new',
     name: 'admin-events-new',
     component: adminEventFormPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.addEvent' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.eventManage, titleKey: 'pageTitle.addEvent' }
   },
   {
     path: '/admin/events/:id/edit',
     name: 'admin-events-edit',
     component: adminEventFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.editEvent' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.eventManage, titleKey: 'pageTitle.editEvent' }
   },
   {
     path: '/admin/products',
     name: 'admin-products',
     component: adminProductsPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.products' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.consoleRead, titleKey: 'pageTitle.products' }
   },
   {
     path: '/admin/products/new',
     name: 'admin-products-new',
     component: adminProductFormPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.addProduct' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.productManage, titleKey: 'pageTitle.addProduct' }
   },
   {
     path: '/admin/products/:id/edit',
     name: 'admin-products-edit',
     component: adminProductFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.editProduct' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.productManage, titleKey: 'pageTitle.editProduct' }
   },
   {
     path: '/admin/companies',
     name: 'admin-companies',
     component: adminCompaniesPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.companies' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.platformCompanies, titleKey: 'pageTitle.companies' }
   },
   {
     path: '/admin/companies/new',
     name: 'admin-companies-new',
     component: adminCompanyFormPage,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.addCompany' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.platformCompanies, titleKey: 'pageTitle.addCompany' }
   },
   {
     path: '/admin/companies/:id/edit',
     name: 'admin-companies-edit',
     component: adminCompanyFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.editCompany' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.platformCompanies, titleKey: 'pageTitle.editCompany' }
   },
   {
     path: '/admin/companies/:id/managers/new',
     name: 'admin-manager-account-new',
     component: adminManagerAccountFormPage,
     props: true,
-    meta: { isAuth: true, roles: ['admin'], titleKey: 'pageTitle.addManagerAccount' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.platformUsers, titleKey: 'pageTitle.addManagerAccount' }
   },
   {
     path: '/:pathMatch(.*)*',

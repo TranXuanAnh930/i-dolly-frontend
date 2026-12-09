@@ -12,7 +12,7 @@
         </svg>
         <input type="text" class="search-field__input" v-model="search" :placeholder="$t('managerEvents.searchPlaceholder')">
       </div>
-      <router-link :to="{ name: 'manager-events-new' }" class="add-btn">{{ $t('managerEvents.addEvent') }}</router-link>
+      <router-link v-if="$can('event.manage')" :to="{ name: 'manager-events-new' }" class="add-btn">{{ $t('managerEvents.addEvent') }}</router-link>
     </div>
 
     <div class="table-card" v-if="filteredEvents.length">
@@ -39,7 +39,7 @@
             <td class="actions">
               <UiRowActions>
                 <router-link :to="{ name: 'manager-events-sales', params: { id: concert.id }, query: { title: concert.title } }">{{ $t('managerProducts.viewSales') }}</router-link>
-                <router-link :to="{ name: 'manager-events-edit', params: { id: concert.id } }">{{ $t('common.edit') }}</router-link>
+                <router-link v-if="$can('event.manage')" :to="{ name: 'manager-events-edit', params: { id: concert.id } }">{{ $t('common.edit') }}</router-link>
               </UiRowActions>
             </td>
           </tr>
