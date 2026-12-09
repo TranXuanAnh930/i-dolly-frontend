@@ -13,6 +13,58 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **One console for managers and admins (F5).** The manager and admin consoles are merged into
+  one at `/console/*` (`pages/console/`); the eight pages that existed twice (idols, groups,
+  events, products and their forms) are now one each. The header's console menu shows each link
+  for the permission its page needs, so an admin gets the company pages and Companies, Users and
+  the Audit log together, and an owner gets Team. A manager works on their own company; an admin
+  picks a company once (**Company** picker), kept for the tab's session across pages and reloads
+  and cleared on logout. Idols, groups and events wait for a pick; products and orders list every
+  company until one is picked. New in the product form: an admin can create a **platform
+  product** (no company, no release details). The events table keeps the old admin table's
+  **Cancel event** (for anyone with `event.manage`); the lottery draw is run from the event's form,
+  where it waits until every open entry window has closed. The old `/manager/*` and `/admin/*`
+  URLs redirect to the same page under `/console/`. Tests: `e2e/console.spec.js` (14 cases: the
+  redirects, the menu per account, the picker across pages, creating in the picked company, the
+  platform product, cancelling an event), unit tests for the console store and company context and for the guard's
+  own-company rule; every existing spec now uses the `/console/` URLs.
+- **Live end-to-end tests for the authorization redesign (F4).** `e2e/live/rbac.live.spec.js`
+  against a real backend: an admin invites a company's first owner, who accepts through the
+  emailed link and logs in to the console; the owner invites a viewer, who reads the console but
+  gets no buyer data and no edit buttons; the last owner can't step down; deactivating the company
+  shows its staff why the console is closed, reactivating lets them back. The live suite can also
+  run against a backend started without Docker (`LIVE_LOCAL=1`, `e2e/live/README.md`).
+- **Admin users, company deactivation and the audit log (backend RBAC redesign, F3).** New
+  **Admin › Users** (`/admin/users`): search by name or email, filter by account type and company,
+  and per account Deactivate/Reactivate, Make Owner/Editor/Viewer (a manager's company role: how an
+  existing company gets its owner), Make admin / Make fan; nothing is offered on the admin's own
+  row. **Admin › Companies** shows each company's state with Deactivate/Reactivate, and an
+  **Invitations** page per company (`/admin/companies/:id/invitations`) to invite its first owner.
+  **Audit logs:** Team › Activity for owners (`/manager/activity`) and Admin › Audit log
+  (`/admin/audit`, with a company column and filter): who, what (translated), and each change as
+  "field: before → after", "System" / "Deleted account" for no actor; kept 90 days.
+- **Removed:** the admin "Create manager account" page (`/admin/companies/:id/managers/new`,
+  backend `POST /profile/create-manager`, deprecated there). Managers join by invitation.
+- **Team management and invitations (backend RBAC redesign, F2).** Owners get a **Team** page
+  (`/manager/team`): members with a role dropdown and Remove (asks first; the member stays listed as
+  removed), pending invitations with an Expired badge, Resend and Revoke, and an Invite form (email
+  and role). Refusals show their message (`last_owner`, `invitation_pending`, …). An owner who
+  steps down is sent back to the console. New public page `/invite/accept?token=…`, the link in the
+  invitation email: shows the company and role, creates the account, then opens login with the
+  email filled in; an invalid or used link, or an email that already has an account, says so
+  instead. Tests: 11 Playwright cases, and a unit test that compiles every en/ja message (an
+  unescaped `@` blanked the team page until it was written as `{'@'}`).
+- **Permissions instead of role strings (backend RBAC redesign, F0–F1).** The app reads `company` and
+  `permissions` from `/profile/me` and shows staff pages, menu entries and actions from them: a
+  viewer gets no Orders or Lottery results, no Add/Edit/Deactivate, no Ship and no draw button, and
+  a typed URL to such a page lands on the events console. A manager whose company is deactivated
+  (or who has none) sees a page saying so instead of an empty console. A 403 naming a missing
+  permission says "You need the “…” permission to do that." New error messages (en/ja) for
+  `no_company`, `company_inactive`, `company_not_empty`, `last_owner`, `invitation_pending`,
+  `invitation_invalid`, `email_in_use`, `cannot_change_self` and `not_company_staff`. Works with a
+  backend that doesn't send `permissions` yet (derived from the role). Tests: permissions per
+  role, the route guard and the 403 message (unit), a viewer, an editor and a deactivated company
+  (Playwright).
 - **Busy server message (backend #38).** A 503 `server_busy` (the backend queued the request during
   a traffic spike and nothing was done), or a bare 503 from the platform, shows "The site is very
   busy right now. Please try again in a moment." instead of the generic error. Purchases are not

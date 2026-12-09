@@ -45,24 +45,39 @@
           </button>
 
           <ul class="menu" :class="{ 'is-open': mobileOpen }">
+            <!-- One console for staff and admins: each entry shows for the
+                 permission its page needs (backend docs/api-spec.md §0). -->
             <template v-if="isStaff">
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-idols` }" class="menu__link">{{ $t('managerIdols.title') }}</router-link>
+              <template v-if="$can('console.read')">
+                <li>
+                  <router-link :to="{ name: 'console-idols' }" class="menu__link">{{ $t('managerIdols.title') }}</router-link>
+                </li>
+                <li>
+                  <router-link :to="{ name: 'console-groups' }" class="menu__link">{{ $t('managerGroups.title') }}</router-link>
+                </li>
+                <li>
+                  <router-link :to="{ name: 'console-events' }" class="menu__link">{{ $t('managerEvents.title') }}</router-link>
+                </li>
+                <li>
+                  <router-link :to="{ name: 'console-products' }" class="menu__link">{{ $t('managerProducts.title') }}</router-link>
+                </li>
+              </template>
+              <!-- Buyer names and addresses: not for a viewer (no buyer.read). -->
+              <li v-if="$can('buyer.read')">
+                <router-link :to="{ name: 'console-orders' }" class="menu__link">{{ $t('managerOrders.title') }}</router-link>
               </li>
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-groups` }" class="menu__link">{{ $t('managerGroups.title') }}</router-link>
+              <!-- An owner's own company; admins manage teams from Users and Companies. -->
+              <li v-if="$currentUser.company_id && $can('members.manage')">
+                <router-link :to="{ name: 'console-team' }" class="menu__link">{{ $t('managerTeam.title') }}</router-link>
               </li>
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-events` }" class="menu__link">{{ $t('managerEvents.title') }}</router-link>
+              <li v-if="$can('platform.companies')">
+                <router-link :to="{ name: 'console-companies' }" class="menu__link">{{ $t('adminCompanies.title') }}</router-link>
               </li>
-              <li>
-                <router-link :to="{ name: `${settingsPrefix}-products` }" class="menu__link">{{ $t('managerProducts.title') }}</router-link>
+              <li v-if="$can('platform.users')">
+                <router-link :to="{ name: 'console-users' }" class="menu__link">{{ $t('adminUsers.title') }}</router-link>
               </li>
-              <li v-if="!isAdmin">
-                <router-link :to="{ name: 'manager-orders' }" class="menu__link">{{ $t('managerOrders.title') }}</router-link>
-              </li>
-              <li v-if="isAdmin">
-                <router-link :to="{ name: 'admin-companies' }" class="menu__link">{{ $t('adminCompanies.title') }}</router-link>
+              <li v-if="$can('platform.users')">
+                <router-link :to="{ name: 'console-audit' }" class="menu__link">{{ $t('auditLog.title') }}</router-link>
               </li>
             </template>
             <template v-else>
@@ -146,6 +161,7 @@ import { useCatalogStore } from '@/store/store/catalog'
 import { useNotificationStore } from '@/store/account/notifications'
 import { useOrdersStore } from '@/store/store/orders'
 import { useTicketsStore } from '@/store/events/tickets'
+import { useConsoleStore } from '@/store/console'
 import { useToastStore } from '@/store/toast'
 import { useLotteryEntriesStore } from '@/store/events/lotteryEntries'
 import { useLotteryDrawStore } from '@/store/events/lotteryDraw'
@@ -173,14 +189,8 @@ export default {
       return useNotificationStore().unreadCount
     },
     isStaff () {
-      return ['manager', 'admin'].includes(this.$currentUser.role)
+      return this.$isStaff
     },
-    isAdmin () {
-      return this.$currentUser.role === 'admin'
-    },
-    settingsPrefix () {
-      return this.isAdmin ? 'admin' : 'manager'
-    }
   },
   watch: {
     $route () {
@@ -213,6 +223,7 @@ export default {
         // stop here too, or a logged-out tab keeps calling /notifications
         // with a dead session until the page is reloaded.
         useLotteryDrawStore().clearOnLogout()
+        useConsoleStore().clearOnLogout()
       }
     }
   },

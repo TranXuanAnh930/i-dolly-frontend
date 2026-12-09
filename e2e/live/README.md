@@ -23,6 +23,21 @@ make e2e-live
 
 Stop the stack with `docker compose -p idolly-e2e down` (add `-v` to drop its DB).
 
+### Without Docker (`LIVE_LOCAL=1`)
+
+Against a backend started directly on this machine: Postgres and Redis running locally, the API
+on port 8001 and a Celery worker, both with `DEBUG=true`, `FRONTEND_BASE_URL=http://localhost:8080`
+and `CORS_ORIGINS=http://localhost:8080`, the database migrated and seeded (`scripts/seed.py`),
+and each process's output written to `<LIVE_LOG_DIR>/idolly-e2e-backend.log` and
+`<LIVE_LOG_DIR>/idolly-e2e-worker.log` (the emails are read from there). Then:
+
+```sh
+LIVE_LOCAL=1 LIVE_LOG_DIR=/path/to/logs PGHOST=localhost PGUSER=… PGPASSWORD=… \
+  POSTGRES_USER=… POSTGRES_DB=… npx playwright test -c playwright.live.config.js
+```
+
+SQL and Redis commands then run on this machine (`psql`, `redis-cli`) instead of in containers.
+
 ## How it works
 
 - The override turns on `DEBUG` (emails are logged, not sent; the reset-link
@@ -36,6 +51,11 @@ Stop the stack with `docker compose -p idolly-e2e down` (add `-v` to drop its DB
   every request comes from one IP.
 - Each test registers its own fan; shared seed products are reactivated in
   `finally` blocks.
+- `rbac.live.spec.js` (the backend's authorization redesign) creates its own company per run: an
+  admin invites its first owner, who accepts through the emailed link and logs in; the owner
+  invites a viewer, who gets no buyer data (the API's 403 names `buyer.read`) and no edit buttons;
+  the last owner can't step down; deactivating the company shows its staff the console-closed
+  page. Its tests run in order.
 
 ## Known gaps
 

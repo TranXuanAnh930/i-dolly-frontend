@@ -122,7 +122,7 @@ test.describe('manager orders: real page totals', () => {
         })
       }
     })
-    await page.goto('/manager/orders')
+    await page.goto('/console/orders')
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByText('Page 2 of 2')).toBeVisible()
@@ -134,7 +134,7 @@ test.describe('manager orders: real page totals', () => {
       user: users.manager,
       routes: { 'GET order/manager-orders-page': { body: { data: orders(10) } } }
     })
-    await page.goto('/manager/orders')
+    await page.goto('/console/orders')
     await expect(page.getByText('Page 1', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
   })

@@ -8,6 +8,7 @@ import $router from '@/router'
 
 import { API_URL } from '@/env'
 import { toApiError } from '../apiError'
+import { can, isStaffAccount, staffHomeFor } from '@/utils/permissions'
 
 let BEARER = ''
 // The one refresh currently in flight, shared by every caller until it
@@ -202,18 +203,25 @@ export class AuthService {
     localStorage.setItem('refreshToken', status)
   }
 
-  // A 403 from a manager/admin-only endpoint means the server doesn't see
-  // this session as staff, while the route guard (which only lets a manager/
-  // admin role in) still did — i.e. currentUser.role is stale. Reload it and
-  // send the visitor out of the staff area. Stays put if the server still
-  // reports a staff role, since 'events' would just bounce a manager
-  // straight back here (redirectManagerHomeMiddleware) in a loop. Resolves
-  // true if it navigated away.
+  // A 403 from a staff endpoint means the server no longer lets this session
+  // do what the page needs, while the route guard still did — i.e. the
+  // stored user is stale (a role or company role changed, the company was
+  // deactivated). Reload it, and leave the page if it now needs a permission
+  // the account lacks: to the console home, or out of the staff area for an
+  // account that's no longer staff. Stays put otherwise (a 403 for another
+  // company's resource). Resolves true if it navigated away.
   static async leaveStaffArea () {
     const userStore = useUserStore()
     await userStore.getCurrent()
-    if (['manager', 'admin'].includes(userStore.currentUser.role)) return false
-    $router.push({ name: 'events' }).catch(() => {})
+    const user = userStore.currentUser
+    if (!isStaffAccount(user)) {
+      $router.push({ name: 'events' }).catch(() => {})
+      return true
+    }
+    const route = $router.currentRoute.value
+    const needed = route.matched.map(item => item.meta.permission).filter(Boolean)
+    if (needed.every(permission => can(user, permission))) return false
+    $router.push(staffHomeFor(user)).catch(() => {})
     return true
   }
 

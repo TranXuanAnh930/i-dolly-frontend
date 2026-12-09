@@ -39,8 +39,8 @@ export class ConcertsService extends BaseService {
   }
 
   // GET /concerts/manager-events-page — manager/admin only (see
-  // BaseService.getStaffPage). One bundled response for ManagerEventsPage's
-  // table and ManagerEventFormPage's venue <select>: concerts (a manager's
+  // BaseService.getStaffPage). One bundled response for ConsoleEventsPage's
+  // table and ConsoleEventFormPage's venue <select>: concerts (a manager's
   // own company's only) and venues (always every venue — the form's
   // dropdown needs all of them, not just ones already booked).
   static getManagerEventsPage () {

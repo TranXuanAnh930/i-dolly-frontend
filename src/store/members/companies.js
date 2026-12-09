@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 
 import { CompaniesService } from '@/services/members/companies.service'
 
-// Admin-only (AdminCompaniesPage) — nothing on the public side reads
-// company data directly, so this store exists solely for that page.
+// Admin-only: the Companies page and the console company picker. Nothing on
+// the public side reads company data directly.
 export const useCompaniesStore = defineStore('companies', {
   state: () => ({
     companies: [],
@@ -40,9 +40,9 @@ export const useCompaniesStore = defineStore('companies', {
       await CompaniesService.remove(id)
       await this.fetchAll({ force: true })
     },
-    // Doesn't touch `companies` state — this creates a user, not a company.
-    async createManagerAccount (fields) {
-      return CompaniesService.createManagerAccount(fields)
+    async setActive (id, isActive) {
+      await CompaniesService.setActive(id, isActive)
+      await this.fetchAll({ force: true })
     }
   }
 })

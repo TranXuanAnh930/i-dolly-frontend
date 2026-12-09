@@ -24,7 +24,7 @@ test('deactivate → gone from the store, carts and detail; history kept; reacti
   const manager = await managerContext.newPage()
   try {
     await uiLogin(manager, seeded.managerStarlight)
-    await manager.goto('/manager/products')
+    await manager.goto('/console/products')
     const row = manager.locator('tbody tr').filter({ hasText: product.name })
     await expect(row).toContainText('Active')
 
@@ -41,7 +41,7 @@ test('deactivate → gone from the store, carts and detail; history kept; reacti
     expect((await api('GET', `products/${product.id}/detail`)).status).toBe(404)
 
     // The edit form still opens, with the inactive note.
-    await manager.goto(`/manager/products/${product.id}/edit`)
+    await manager.goto(`/console/products/${product.id}/edit`)
     await expect(manager.getByText('This product is deactivated, so it isn\'t in the store.')).toBeVisible()
 
     // Fan side.
@@ -68,7 +68,7 @@ test('deactivate → gone from the store, carts and detail; history kept; reacti
     const adminContext = await browser.newContext()
     const admin = await adminContext.newPage()
     await uiLogin(admin, seeded.admin)
-    await admin.goto('/admin/products')
+    await admin.goto('/console/products')
     const adminRow = admin.locator('tbody tr').filter({ hasText: product.name })
     await expect(adminRow).toContainText('Inactive')
     await expect(adminRow.getByRole('button', { name: 'Reactivate' })).toBeVisible()
@@ -76,7 +76,7 @@ test('deactivate → gone from the store, carts and detail; history kept; reacti
     await adminContext.close()
 
     // Reactivate from the manager page.
-    await manager.goto('/manager/products')
+    await manager.goto('/console/products')
     await row.getByRole('button', { name: 'Reactivate' }).click()
     await expect(row.getByRole('button', { name: 'Deactivate' })).toBeVisible()
     expect(await storeProductIds()).toContain(product.id)

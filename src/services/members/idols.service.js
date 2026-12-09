@@ -60,7 +60,7 @@ export class IdolsService extends BaseService {
   }
 
   // GET /idols/manager-idols-page — manager/admin only (see
-  // BaseService.getStaffPage). One bundled response for ManagerIdolsPage's
+  // BaseService.getStaffPage). One bundled response for ConsoleIdolsPage's
   // table: idols, plus the group list its "Group" column resolves against —
   // both already scoped to a manager's own company. No idol_colors — this
   // table never shows a color.
@@ -70,7 +70,7 @@ export class IdolsService extends BaseService {
 
   // GET /idols/manager-idol-form-page — manager/admin only (see
   // BaseService.getStaffPage). One bundled response for
-  // ManagerIdolFormPage: idols (for the isEditing lookup) and groups (the
+  // ConsoleIdolFormPage: idols (for the isEditing lookup) and groups (the
   // group <select>), both scoped to a manager's own company, plus colors
   // (the color <select>, unscoped reference data).
   static getManagerIdolFormPage () {

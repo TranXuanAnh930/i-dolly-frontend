@@ -152,3 +152,28 @@ describe('toApiError', () => {
     expect(error.is('not_on_sale')).toBe(false)
   })
 })
+
+
+describe('a 403 for a missing permission', () => {
+  beforeEach(() => {
+    i18n.global.locale = 'en'
+  })
+
+  it('names the permission, translated', () => {
+    const error = toApiError(httpError(403, { detail: 'Missing permission: buyer.read', code: 'forbidden', permission: 'buyer.read' }))
+    expect(error.permission).toBe('buyer.read')
+    expect(error.message).toBe('You need the “See buyers” permission to do that.')
+    i18n.global.locale = 'ja'
+    expect(error.message).toBe('この操作には「購入者の閲覧」の権限が必要です。')
+  })
+
+  it('shows an unknown permission as it is', () => {
+    const error = new ApiError({ status: 403, code: 'forbidden', permission: 'future.thing' })
+    expect(error.message).toBe('You need the “future.thing” permission to do that.')
+  })
+
+  it('keeps the plain message without one', () => {
+    expect(toApiError(httpError(403, { detail: 'Forbidden', code: 'forbidden' })).message).toBe(i18n.global.t('errors.forbidden'))
+    expect(toApiError(httpError(403, { detail: 'x', code: 'company_inactive' })).message).toBe(i18n.global.t('errors.company_inactive'))
+  })
+})

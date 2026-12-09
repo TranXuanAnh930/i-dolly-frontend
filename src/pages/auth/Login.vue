@@ -65,6 +65,7 @@
 import { AuthService } from '@/services/auth/auth.service'
 import { useUserStore } from '@/store/auth/user'
 import { useToastStore } from '@/store/toast'
+import { staffHomeFor } from '@/utils/permissions'
 import BowIcon from '@/components/icons/BowIcon.vue'
 
 export default {
@@ -73,8 +74,10 @@ export default {
   components: { BowIcon },
 
   data () {
+    // ?email= from the invitation accept page: the account it just created.
+    const email = this.$route.query.email
     return {
-      email: '',
+      email: typeof email === 'string' ? email : '',
       password: '',
       showPassword: false,
       // The ApiError from the last failed attempt (message is translated on
@@ -133,7 +136,7 @@ export default {
         this.error = null
         await useUserStore().getCurrent()
         useToastStore().add({ type: 'success', message: this.$t('login.successMessage', { name: useUserStore().currentUser.name }) })
-        await this.$router.push(this.redirectTarget() || this.landingRouteFor(useUserStore().currentUser.role))
+        await this.$router.push(this.redirectTarget() || staffHomeFor(useUserStore().currentUser))
       } catch (error) {
         // invalid_credentials → "Email or password is incorrect"; everything
         // else (per-IP rate limit, per-email lockout, offline, server error)
@@ -166,13 +169,6 @@ export default {
       const redirect = this.$route.query.redirect
       return typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : null
     },
-    // Managers/admins land straight in their own working area rather than
-    // the public storefront, since that's what they log in to do.
-    landingRouteFor (role) {
-      if (role === 'admin') return { name: 'admin-companies' }
-      if (role === 'manager') return { name: 'manager-events' }
-      return '/'
-    }
   }
 }
 </script>
