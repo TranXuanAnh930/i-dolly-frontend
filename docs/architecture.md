@@ -88,7 +88,12 @@ route:
   with no company or a deactivated one holds no permission and gets a page saying so instead of an
   empty console). Inside a page, actions render from `$can(...)` the same way (a viewer sees no
   Add/Edit/Deactivate, no Ship, no draw button). `manager-team` (`members.manage`, owners) is the
-  team page: members and invitations through `services/members/team.service.js`.
+  team page: members and invitations through `services/members/team.service.js`;
+  `manager-activity` (`audit.read`) its audit log. Admin pages: `admin-users`, `admin-audit` and
+  `admin-company-invitations` (`platform.users`, through `services/admin/admin.service.js`, the
+  backend's `/admin/*`). Two shared components serve both consoles: `InvitationsPanel` (given an
+  `api` of list/invite/resend/revoke) and `AuditLogTable` (given `fetchPage`, plus `companies`
+  for the admin's company column and filter; `utils/audit.js` formats actors and changes).
 - Public routes (events/members/groups/store, their detail pages, guidelines/about/contact,
   login/register/forgot/reset-password, and `invite-accept` — the invitation email's link, whose
   `?token=` is the credential) carry neither `isAuth` nor `roles`.
@@ -232,9 +237,10 @@ Every service extends `BaseService` (`base.service.js`), which provides:
   (e.g. an email placeholder); `src/i18n/__tests__/messages.spec.js` compiles every message of
   both locales so a broken one fails the unit tests instead of blanking its page. Note that manager
   and admin idol/group/event/product pages intentionally *share* the
-  same `managerX`/`managerXForm` namespaces (no separate `adminIdols` etc.) — only
-  companies/manager-account-form have admin-specific keys, since those two entities have no
-  manager equivalent.
+  same `managerX`/`managerXForm` namespaces (no separate `adminIdols` etc.) — only companies,
+  company invitations and users (`adminCompanies`, `adminCompanyInvitations`, `adminUsers`) have
+  admin-specific keys, since they have no manager equivalent. The audit log's `auditLog`,
+  `auditActions` and `auditFields` serve both consoles.
 
 ## 7. Styling (`src/scss/`)
 

@@ -164,7 +164,8 @@ rules the frontend enforces or mirrors — see [`docs/business_logic.md`](docs/b
   events (ticket types, lottery/direct-sale campaigns, running the draw), products, order/sales
   history. No company picker; there's only ever one.
 - **Admin** (`pages/admin/`): the same CRUD surface as manager, unscoped, with a company `<select>`
-  on each page, plus company and manager-account management with no manager-facing equivalent.
+  on each page, plus companies (with each company's invitations), users and the audit log, which
+  have no manager-facing equivalent.
 
 ### Services
 

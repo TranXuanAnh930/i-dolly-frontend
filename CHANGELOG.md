@@ -13,6 +13,17 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **Admin users, company deactivation and the audit log (backend RBAC redesign, F3).** New
+  **Admin › Users** (`/admin/users`): search by name or email, filter by account type and company,
+  and per account Deactivate/Reactivate, Make Owner/Editor/Viewer (a manager's company role: how an
+  existing company gets its owner), Make admin / Make fan; nothing is offered on the admin's own
+  row. **Admin › Companies** shows each company's state with Deactivate/Reactivate, and an
+  **Invitations** page per company (`/admin/companies/:id/invitations`) to invite its first owner.
+  **Audit logs:** Team › Activity for owners (`/manager/activity`) and Admin › Audit log
+  (`/admin/audit`, with a company column and filter): who, what (translated), and each change as
+  "field: before → after", "System" / "Deleted account" for no actor; kept 90 days.
+- **Removed:** the admin "Create manager account" page (`/admin/companies/:id/managers/new`,
+  backend `POST /profile/create-manager`, deprecated there). Managers join by invitation.
 - **Team management and invitations (backend RBAC redesign, F2).** Owners get a **Team** page
   (`/manager/team`): members with a role dropdown and Remove (asks first; the member stays listed as
   removed), pending invitations with an Expired badge, Resend and Revoke, and an Invite form (email

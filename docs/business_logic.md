@@ -25,9 +25,9 @@ customer), **manager** (runs one management company's own idols/groups/concerts/
   it could ever be.
 - **Admin**: not scoped to any company. Every admin equivalent of a manager page
   (`AdminIdolsPage`, `AdminEventsPage`, ...) instead has its own company `<select>` picker, and
-  `AdminCompaniesPage`/`AdminCompanyFormPage`/`AdminManagerAccountFormPage` manage companies and
-  manager accounts themselves — entities with no manager-facing equivalent at all, since a manager
-  can't create another company or another manager.
+  `AdminCompaniesPage`/`AdminCompanyFormPage`/`AdminCompanyInvitationsPage`/`AdminUsersPage`/
+  `AdminAuditPage` manage companies, their first owners' invitations, every account and the whole
+  audit log — things a manager can't do (an owner manages only their own company's team).
 - **Company roles and permissions:** a manager is their company's `owner`, `editor` or `viewer`, and
   `/profile/me` lists the permissions that gives them (an owner also manages the team and reads the
   activity log; a viewer only reads the console and never sees buyers). Pages and actions are shown
@@ -36,6 +36,11 @@ customer), **manager** (runs one management company's own idols/groups/concerts/
   and removes them (their account is deactivated, still listed). The invitee opens the emailed
   link (`/invite/accept?token=…`), picks a name and password, and logs in. A company's last owner
   can't step down while anyone else is left (409 `last_owner`).
+- **Admins** manage every account (`/admin/users`: deactivate, a manager's company role, make admin
+  / fan), deactivate a company (its managers are locked out, its public pages stay), and invite a
+  company's first owner (`/admin/companies/:id/invitations`); an admin no longer sets a manager's
+  password. **Audit log:** owners read their company's (`/manager/activity`), admins everything
+  (`/admin/audit`); kept 90 days.
 - Route-level enforcement is `meta.roles` (which console) + `meta.permission` (what the page needs)
   in `checkAccessMiddleware` (see `architecture.md` §3).
   Company scoping is the backend's job: the bundled `getManagerXPage` endpoints are
