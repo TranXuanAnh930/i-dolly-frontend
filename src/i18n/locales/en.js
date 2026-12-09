@@ -112,6 +112,10 @@ export default {
     consoleUnavailable: 'Console unavailable',
     acceptInvitation: 'Accept invitation',
     team: 'Team',
+    companyInvitations: 'Company invitations',
+    users: 'Users',
+    auditLog: 'Audit log',
+    activity: 'Activity',
     idols: 'Idols',
     addIdol: 'Add idol',
     editIdol: 'Edit idol',
@@ -129,7 +133,6 @@ export default {
     companies: 'Companies',
     addCompany: 'Add company',
     editCompany: 'Edit company',
-    addManagerAccount: 'Add manager account'
   },
   sessionRestore: {
     eyebrow: 'Hang tight',
@@ -905,7 +908,101 @@ export default {
     confirmRevoke: 'Revoke the invitation to {email}? Its link stops working.',
     expires: 'Expires',
     expired: 'Expired',
-    noInvitations: 'No pending invitations.'
+    noInvitations: 'No pending invitations.',
+    activityLink: 'Activity'
+  },
+  accountTypes: {
+    admin: 'Admin',
+    manager: 'Manager',
+    fan: 'Fan'
+  },
+  adminUsers: {
+    title: 'Users',
+    search: 'Search',
+    searchPlaceholder: 'Name or email',
+    accountType: 'Account type',
+    allAccountTypes: 'All account types',
+    company: 'Company',
+    allCompanies: 'All companies',
+    noResults: 'No users match.',
+    makeRole: 'Make {role}',
+    makeAdmin: 'Make admin',
+    makeFan: 'Make fan',
+    confirmMakeAdmin: 'Make {name} an admin? They leave their company and can act on every company.',
+    confirmMakeFan: 'Make {name} a fan? They lose any staff access and leave their company.',
+    confirmDeactivate: 'Deactivate {name}? They can\'t log in and are signed out until reactivated.',
+    roleChanged: '{name} is now {role}.',
+    madeAdmin: '{name} is now an admin.',
+    madeFan: '{name} is now a fan.',
+    deactivated: '{name} was deactivated.',
+    reactivated: '{name} was reactivated.'
+  },
+  adminCompanyInvitations: {
+    title: 'Invitations',
+    titleFor: 'Invitations — {company}',
+    intro: 'Managers join a company by invitation. Invite its first owner here; the owner can then invite the rest of the team.'
+  },
+  auditLog: {
+    title: 'Audit log',
+    activityTitle: 'Activity',
+    when: 'When',
+    who: 'Who',
+    action: 'Action',
+    company: 'Company',
+    changes: 'Changes',
+    allActions: 'All actions',
+    allCompanies: 'All companies',
+    platform: 'Platform',
+    system: 'System',
+    deletedAccount: 'Deleted account',
+    noEvents: 'Nothing recorded yet.',
+    retention: 'Events are kept for 90 days.'
+  },
+  auditActions: {
+    invitation_sent: 'Invitation sent',
+    invitation_resent: 'Invitation resent',
+    invitation_revoked: 'Invitation revoked',
+    invitation_accepted: 'Invitation accepted',
+    member_role_changed: 'Member role changed',
+    member_removed: 'Member removed',
+    user_created: 'Account created',
+    user_role_changed: 'Account type changed',
+    user_deactivated: 'Account deactivated',
+    user_reactivated: 'Account reactivated',
+    user_deleted: 'Account deleted',
+    company_created: 'Company created',
+    company_updated: 'Company updated',
+    company_deactivated: 'Company deactivated',
+    company_reactivated: 'Company reactivated',
+    company_deleted: 'Company deleted',
+    ticket_type_price_changed: 'Ticket price changed',
+    lottery_drawn: 'Lottery drawn',
+    order_status_overridden: 'Shipping status overridden',
+    ticket_created: 'Ticket issued',
+    ticket_updated: 'Ticket edited',
+    ticket_deleted: 'Ticket deleted'
+  },
+  auditFields: {
+    email: 'Email',
+    company_role: 'Company role',
+    status: 'Status',
+    invitation_id: 'Invitation',
+    is_active: 'Active',
+    role: 'Account type',
+    company_id: 'Company',
+    name: 'Name',
+    description: 'Description',
+    contact_email: 'Contact email',
+    price: 'Price',
+    entries: 'Entries',
+    winners: 'Winners',
+    shipping_status: 'Shipping status',
+    ticket_type_id: 'Ticket type',
+    user_id: 'User',
+    lottery_entry_id: 'Lottery entry',
+    issued_code: 'Issued code',
+    payment_id: 'Payment',
+    payment_deadline_at: 'Payment deadline'
   },
   consoleUnavailable: {
     eyebrow: 'Console unavailable',
@@ -1133,7 +1230,9 @@ export default {
     title: 'Companies',
     addCompany: '+ Add company',
     contactEmail: 'Contact email',
-    addManagerAccount: '+ Manager account',
+    invitations: 'Invitations',
+    deactivated: 'Deactivated',
+    confirmDeactivate: 'Deactivate {name}? Its managers lose access to the console until it\'s reactivated; its public pages stay.',
     noResults: 'No companies yet.'
   },
 
@@ -1144,14 +1243,6 @@ export default {
     updateSuccess: 'Company updated successfully.'
   },
 
-  adminManagerAccountForm: {
-    title: 'New manager account',
-    titleForCompany: 'New manager account for {company}',
-    createAccount: 'Create account',
-    creating: 'Creating…',
-    errorRequired: 'Name, email and a password of at least 6 characters are required.',
-    successMessage: 'Manager account created for {email}.'
-  },
   // Backend enum values (ticket_types.tier, product category names) mapped to
   // display labels — see utils/labels.js.
   labels: {

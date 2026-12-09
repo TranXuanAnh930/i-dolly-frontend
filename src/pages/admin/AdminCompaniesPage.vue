@@ -11,18 +11,26 @@
           <tr>
             <th>{{ $t('common.name') }}</th>
             <th>{{ $t('adminCompanies.contactEmail') }}</th>
+            <th>{{ $t('common.status') }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="company in companiesStore.companies" :key="company.id">
+          <tr v-for="company in companiesStore.companies" :key="company.id" :data-company="company.name">
             <td :data-label="$t('common.name')">{{ company.name }}</td>
             <td :data-label="$t('adminCompanies.contactEmail')">{{ company.contact_email || '—' }}</td>
+            <td :data-label="$t('common.status')">
+              <span class="status-badge" :class="{ 'status-badge--inactive': company.is_active === false }">
+                {{ company.is_active === false ? $t('adminCompanies.deactivated') : $t('common.statusActive') }}
+              </span>
+            </td>
             <td class="actions">
               <UiRowActions>
                 <router-link :to="{ name: 'admin-companies-edit', params: { id: company.id } }">{{ $t('common.edit') }}</router-link>
+                <router-link :to="{ name: 'admin-company-invitations', params: { id: company.id } }">{{ $t('adminCompanies.invitations') }}</router-link>
+                <button v-if="company.is_active === false" type="button" @click="setActive(company, true)">{{ $t('common.reactivate') }}</button>
+                <button v-else type="button" class="danger" @click="setActive(company, false)">{{ $t('common.deactivate') }}</button>
                 <button type="button" class="danger" @click="remove(company)">{{ $t('common.delete') }}</button>
-                <router-link :to="{ name: 'admin-manager-account-new', params: { id: company.id } }">{{ $t('adminCompanies.addManagerAccount') }}</router-link>
               </UiRowActions>
             </td>
           </tr>
@@ -61,6 +69,17 @@ export default {
   },
 
   methods: {
+    // A deactivated company's managers are refused on every staff route; its
+    // public pages stay. Reactivating gives them their access back.
+    async setActive (company, isActive) {
+      if (!isActive && !window.confirm(this.$t('adminCompanies.confirmDeactivate', { name: company.name }))) return
+      this.error = ''
+      try {
+        await this.companiesStore.setActive(company.id, isActive)
+      } catch (error) {
+        if (!error.redirected) this.error = error.message
+      }
+    },
     async remove (company) {
       if (!window.confirm(this.$t('common.confirmDelete', { name: company.name }))) return
       try {
@@ -269,5 +288,22 @@ export default {
   font-family: $font-content;
   font-size: 13px;
   font-weight: 700;
+}
+
+.status-badge {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: $font-content;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  background: #e6f7ef;
+  color: #147a52;
+
+  &--inactive {
+    background: $color-gray-100;
+    color: $color-gray-500;
+  }
 }
 </style>

@@ -112,6 +112,10 @@ export default {
     consoleUnavailable: 'コンソールを利用できません',
     acceptInvitation: '招待の受諾',
     team: 'チーム',
+    companyInvitations: '事務所の招待',
+    users: 'ユーザー',
+    auditLog: '監査ログ',
+    activity: 'アクティビティ',
     idols: 'アイドル',
     addIdol: 'アイドルを追加',
     editIdol: 'アイドルを編集',
@@ -129,7 +133,6 @@ export default {
     companies: '会社',
     addCompany: '会社を追加',
     editCompany: '会社を編集',
-    addManagerAccount: 'マネージャーアカウントを追加'
   },
   sessionRestore: {
     eyebrow: '少々お待ちください',
@@ -905,7 +908,101 @@ export default {
     confirmRevoke: '{email} への招待を取り消しますか？リンクは使えなくなります。',
     expires: '期限',
     expired: '期限切れ',
-    noInvitations: '保留中の招待はありません。'
+    noInvitations: '保留中の招待はありません。',
+    activityLink: 'アクティビティ'
+  },
+  accountTypes: {
+    admin: '管理者',
+    manager: 'マネージャー',
+    fan: 'ファン'
+  },
+  adminUsers: {
+    title: 'ユーザー',
+    search: '検索',
+    searchPlaceholder: '名前またはメールアドレス',
+    accountType: 'アカウントの種類',
+    allAccountTypes: 'すべての種類',
+    company: '事務所',
+    allCompanies: 'すべての事務所',
+    noResults: '一致するユーザーはいません。',
+    makeRole: '{role}にする',
+    makeAdmin: '管理者にする',
+    makeFan: 'ファンにする',
+    confirmMakeAdmin: '{name} を管理者にしますか？事務所を離れ、すべての事務所に対して操作できるようになります。',
+    confirmMakeFan: '{name} をファンにしますか？スタッフのアクセスを失い、事務所を離れます。',
+    confirmDeactivate: '{name} を無効化しますか？再び有効化されるまでログインできず、サインアウトされます。',
+    roleChanged: '{name} は{role}になりました。',
+    madeAdmin: '{name} は管理者になりました。',
+    madeFan: '{name} はファンになりました。',
+    deactivated: '{name} を無効化しました。',
+    reactivated: '{name} を再び有効化しました。'
+  },
+  adminCompanyInvitations: {
+    title: '招待',
+    titleFor: '招待 — {company}',
+    intro: 'マネージャーは招待で事務所に加わります。ここで最初のオーナーを招待すると、オーナーが残りのチームを招待できます。'
+  },
+  auditLog: {
+    title: '監査ログ',
+    activityTitle: 'アクティビティ',
+    when: '日時',
+    who: '操作者',
+    action: '操作',
+    company: '事務所',
+    changes: '変更',
+    allActions: 'すべての操作',
+    allCompanies: 'すべての事務所',
+    platform: 'プラットフォーム',
+    system: 'システム',
+    deletedAccount: '削除されたアカウント',
+    noEvents: 'まだ記録はありません。',
+    retention: 'イベントは 90 日間保持されます。'
+  },
+  auditActions: {
+    invitation_sent: '招待を送信',
+    invitation_resent: '招待を再送',
+    invitation_revoked: '招待を取り消し',
+    invitation_accepted: '招待を受諾',
+    member_role_changed: 'メンバーのロールを変更',
+    member_removed: 'メンバーを外した',
+    user_created: 'アカウントを作成',
+    user_role_changed: 'アカウントの種類を変更',
+    user_deactivated: 'アカウントを無効化',
+    user_reactivated: 'アカウントを再有効化',
+    user_deleted: 'アカウントを削除',
+    company_created: '事務所を作成',
+    company_updated: '事務所を更新',
+    company_deactivated: '事務所を無効化',
+    company_reactivated: '事務所を再有効化',
+    company_deleted: '事務所を削除',
+    ticket_type_price_changed: 'チケットの価格を変更',
+    lottery_drawn: '抽選を実行',
+    order_status_overridden: '発送ステータスを上書き',
+    ticket_created: 'チケットを発行',
+    ticket_updated: 'チケットを編集',
+    ticket_deleted: 'チケットを削除'
+  },
+  auditFields: {
+    email: 'メールアドレス',
+    company_role: '事務所のロール',
+    status: '状態',
+    invitation_id: '招待',
+    is_active: '有効',
+    role: 'アカウントの種類',
+    company_id: '事務所',
+    name: '名前',
+    description: '説明',
+    contact_email: '連絡先メールアドレス',
+    price: '価格',
+    entries: '応募数',
+    winners: '当選数',
+    shipping_status: '発送ステータス',
+    ticket_type_id: '券種',
+    user_id: 'ユーザー',
+    lottery_entry_id: '抽選の応募',
+    issued_code: '発行コード',
+    payment_id: '支払い',
+    payment_deadline_at: '支払い期限'
   },
   consoleUnavailable: {
     eyebrow: 'コンソールを利用できません',
@@ -1131,7 +1228,9 @@ export default {
     title: '会社',
     addCompany: '+ 会社を追加',
     contactEmail: '連絡先メールアドレス',
-    addManagerAccount: '+ マネージャーアカウント',
+    invitations: '招待',
+    deactivated: '無効',
+    confirmDeactivate: '{name} を無効化しますか？再び有効化されるまで、マネージャーはコンソールを使えなくなります。公開のページは残ります。',
     noResults: '会社はまだありません。'
   },
 
@@ -1142,14 +1241,6 @@ export default {
     updateSuccess: '会社情報を更新しました。'
   },
 
-  adminManagerAccountForm: {
-    title: '新しいマネージャーアカウント',
-    titleForCompany: '{company}の新しいマネージャーアカウント',
-    createAccount: 'アカウントを作成',
-    creating: '作成中…',
-    errorRequired: '名前・メールアドレス・6文字以上のパスワードが必要です。',
-    successMessage: '{email}宛にマネージャーアカウントを作成しました。'
-  },
   // Backend enum values (ticket_types.tier, product category names) mapped to
   // display labels — see utils/labels.js.
   labels: {

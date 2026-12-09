@@ -40,9 +40,9 @@ export const useCompaniesStore = defineStore('companies', {
       await CompaniesService.remove(id)
       await this.fetchAll({ force: true })
     },
-    // Doesn't touch `companies` state — this creates a user, not a company.
-    async createManagerAccount (fields) {
-      return CompaniesService.createManagerAccount(fields)
+    async setActive (id, isActive) {
+      await CompaniesService.setActive(id, isActive)
+      await this.fetchAll({ force: true })
     }
   }
 })

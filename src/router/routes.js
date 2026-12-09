@@ -55,7 +55,10 @@ import adminProductsPage from '../pages/admin/AdminProductsPage.vue'
 import adminProductFormPage from '../pages/admin/AdminProductFormPage.vue'
 import adminCompaniesPage from '../pages/admin/AdminCompaniesPage.vue'
 import adminCompanyFormPage from '../pages/admin/AdminCompanyFormPage.vue'
-import adminManagerAccountFormPage from '../pages/admin/AdminManagerAccountFormPage.vue'
+import adminUsersPage from '../pages/admin/AdminUsersPage.vue'
+import adminAuditPage from '../pages/admin/AdminAuditPage.vue'
+import adminCompanyInvitationsPage from '../pages/admin/AdminCompanyInvitationsPage.vue'
+import managerActivityPage from '../pages/manager/ManagerActivityPage.vue'
 
 export const routes = [
   {
@@ -278,6 +281,12 @@ export const routes = [
     meta: { isAuth: true, roles: ['manager'], permission: P.membersManage, titleKey: 'pageTitle.team' }
   },
   {
+    path: '/manager/activity',
+    name: 'manager-activity',
+    component: managerActivityPage,
+    meta: { isAuth: true, roles: ['manager'], permission: P.auditRead, titleKey: 'pageTitle.activity' }
+  },
+  {
     path: '/manager/idols',
     name: 'manager-idols',
     component: managerIdolsPage,
@@ -479,11 +488,24 @@ export const routes = [
     meta: { isAuth: true, roles: ['admin'], permission: P.platformCompanies, titleKey: 'pageTitle.editCompany' }
   },
   {
-    path: '/admin/companies/:id/managers/new',
-    name: 'admin-manager-account-new',
-    component: adminManagerAccountFormPage,
+    // Managers join by invitation: this is how a company gets its first owner.
+    path: '/admin/companies/:id/invitations',
+    name: 'admin-company-invitations',
+    component: adminCompanyInvitationsPage,
     props: true,
-    meta: { isAuth: true, roles: ['admin'], permission: P.platformUsers, titleKey: 'pageTitle.addManagerAccount' }
+    meta: { isAuth: true, roles: ['admin'], permission: P.platformUsers, titleKey: 'pageTitle.companyInvitations' }
+  },
+  {
+    path: '/admin/users',
+    name: 'admin-users',
+    component: adminUsersPage,
+    meta: { isAuth: true, roles: ['admin'], permission: P.platformUsers, titleKey: 'pageTitle.users' }
+  },
+  {
+    path: '/admin/audit',
+    name: 'admin-audit',
+    component: adminAuditPage,
+    meta: { isAuth: true, roles: ['admin'], permission: P.platformUsers, titleKey: 'pageTitle.auditLog' }
   },
   {
     path: '/:pathMatch(.*)*',

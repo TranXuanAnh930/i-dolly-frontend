@@ -36,6 +36,12 @@ export class TeamService extends BaseService {
     return this.sendStaff(() => this.request({ auth: true }).post(`${this.entity}/invitations/${invitationId}/resend`))
   }
 
+  // The company's audit log (audit.read, owners): params action, target_type,
+  // target_id, actor_id, page, limit → { page, limit, count, data }
+  static getAudit (params = {}) {
+    return this.sendStaff(() => this.request({ auth: true }).get(`${this.entity}/audit`, { params }))
+  }
+
   static revoke (invitationId) {
     return this.sendStaff(() => this.request({ auth: true }).delete(`${this.entity}/invitations/${invitationId}`))
   }

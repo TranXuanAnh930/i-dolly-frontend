@@ -70,6 +70,12 @@
               <li v-if="isAdmin">
                 <router-link :to="{ name: 'admin-companies' }" class="menu__link">{{ $t('adminCompanies.title') }}</router-link>
               </li>
+              <li v-if="isAdmin">
+                <router-link :to="{ name: 'admin-users' }" class="menu__link">{{ $t('adminUsers.title') }}</router-link>
+              </li>
+              <li v-if="isAdmin">
+                <router-link :to="{ name: 'admin-audit' }" class="menu__link">{{ $t('auditLog.title') }}</router-link>
+              </li>
             </template>
             <template v-else>
               <li>
