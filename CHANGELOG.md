@@ -13,6 +13,12 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **Live end-to-end tests for the authorization redesign (F4).** `e2e/live/rbac.live.spec.js`
+  against a real backend: an admin invites a company's first owner, who accepts through the
+  emailed link and logs in to the console; the owner invites a viewer, who reads the console but
+  gets no buyer data and no edit buttons; the last owner can't step down; deactivating the company
+  shows its staff why the console is closed, reactivating lets them back. The live suite can also
+  run against a backend started without Docker (`LIVE_LOCAL=1`, `e2e/live/README.md`).
 - **Admin users, company deactivation and the audit log (backend RBAC redesign, F3).** New
   **Admin › Users** (`/admin/users`): search by name or email, filter by account type and company,
   and per account Deactivate/Reactivate, Make Owner/Editor/Viewer (a manager's company role: how an

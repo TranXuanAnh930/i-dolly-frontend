@@ -101,18 +101,27 @@ export async function sql (query) {
   return out.trim()
 }
 
-// The newest password-reset link emailed to `email` (DEBUG=true logs
+// The newest link matching `pattern` emailed to `email` (DEBUG=true logs
 // emails instead of sending them; the worker or the API may send it).
-export async function latestResetLink (email, { after = 0 } = {}) {
+async function latestEmailLink (email, pattern, what, { after = 0 } = {}) {
   let link = null
   await expect.poll(async () => {
     const text = (await logs(containers.worker)) + (await logs(containers.app))
     const blocks = text.split('DEV EMAIL (not sent)').filter(block => block.includes(`To: ${email}`))
-    const links = blocks.map(block => (block.match(/https?:\/\/[^\s"'<]+\/reset-password\?token=[\w.-]+/) || [])[0]).filter(Boolean)
+    const links = blocks.map(block => (block.match(pattern) || [])[0]).filter(Boolean)
     link = links.length > after ? links[links.length - 1] : null
     return link
-  }, { timeout: 20000, message: `reset email for ${email}` }).not.toBeNull()
+  }, { timeout: 20000, message: `${what} email for ${email}` }).not.toBeNull()
   return link
+}
+
+export function latestResetLink (email, options) {
+  return latestEmailLink(email, /https?:\/\/[^\s"'<]+\/reset-password\?token=[\w.-]+/, 'reset', options)
+}
+
+// The invitation email's link: {FRONTEND_BASE_URL}/invite/accept?token=…
+export function latestInvitationLink (email, options) {
+  return latestEmailLink(email, /https?:\/\/[^\s"'<]+\/invite\/accept\?token=[\w-]+/, 'invitation', options)
 }
 
 // ---------- browser ----------
