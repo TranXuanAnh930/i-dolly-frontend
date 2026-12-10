@@ -117,6 +117,9 @@ test.describe('the admin\'s working company', () => {
     await expect(page.getByRole('cell', { name: 'Aoi' })).toHaveCount(0)
 
     await nav(page).getByRole('link', { name: 'Groups', exact: true }).click()
+    // The route change fades the Idols page out while Groups fades in, so both pickers are on
+    // the page for a moment: wait for the old one to go.
+    await expect(picker(page)).toHaveCount(1)
     await expect(picker(page)).toHaveValue('c-2')
     await expect(page.getByRole('cell', { name: 'Lumen Five' })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Nova Stars' })).toHaveCount(0)
