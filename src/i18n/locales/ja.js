@@ -68,6 +68,7 @@ export default {
     duplicate_ticket_type: 'このイベントにはすでに同じ券種があります。',
     // アクセスとチーム（バックエンドの RBAC の再設計。そちらの docs/frontend-tasks/rbac-handoff_JP.md）。
     forbidden_permission: 'この操作には「{permission}」の権限が必要です。',
+    other_company: '他の事務所（またはプラットフォーム）のものなので、開くことも変更することもできません。',
     no_company: 'このアカウントは事務所に紐付いていません。管理者に連絡してください。',
     company_inactive: 'この事務所は無効化されています。管理者が再び有効化できます。',
     company_not_empty: 'この事務所には公演、アイドル、グループ、マネージャーがあるため削除できません。代わりに無効化してください。',

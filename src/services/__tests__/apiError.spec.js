@@ -172,6 +172,14 @@ describe('a 403 for a missing permission', () => {
     expect(error.message).toBe('You need the “future.thing” permission to do that.')
   })
 
+  it('says another company\'s record is someone else\'s, not a missing permission', () => {
+    const error = toApiError(httpError(403, { detail: 'Managers can only see analytics for their own company\'s concerts', code: 'other_company' }))
+    expect(error.permission).toBeNull()
+    expect(error.message).toBe('This belongs to another company (or to the platform), so you can\'t open or change it.')
+    i18n.global.locale = 'ja'
+    expect(error.message).toBe('他の事務所（またはプラットフォーム）のものなので、開くことも変更することもできません。')
+  })
+
   it('keeps the plain message without one', () => {
     expect(toApiError(httpError(403, { detail: 'Forbidden', code: 'forbidden' })).message).toBe(i18n.global.t('errors.forbidden'))
     expect(toApiError(httpError(403, { detail: 'x', code: 'company_inactive' })).message).toBe(i18n.global.t('errors.company_inactive'))

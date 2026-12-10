@@ -233,7 +233,9 @@ Every service extends `BaseService` (`base.service.js`), which provides:
 - `getStaffPage(page, params)` — `GET {entity}/{page}` for the manager/admin settings-page
   bundles (`manager-idols-page`, `manager-events-page`, ...). Sends the bearer token, and on
   `401` refreshes once and retries (then drops the session and goes to login), on `403` reloads
-  the current user and leaves the staff area, and on `429` waits the seconds the `detail` names
+  the current user and leaves the staff area (but not for `other_company`: another company's or
+  the platform's record, refused with a permission the account does hold, so there's nothing to
+  reload and the page shows "This belongs to another company"), and on `429` waits the seconds the `detail` names
   (capped at 60) before one retry. An error that already redirected carries `redirected: true`,
   so pages skip showing it.
 - **404-as-empty-list convention**: any list endpoint that 404s on an empty result (rather than

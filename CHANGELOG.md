@@ -20,7 +20,12 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
   lottery, with a tooltip per day and a table view; and the lottery funnel (entries → wins →
   paid). Charts are plain SVG, no new dependency. The page notes that numbers trail purchases by
   about a minute and leave out sales from before analytics was switched on. Tests:
-  `e2e/event-analytics.spec.js` (8) and unit tests for the data shaping (`utils/analytics.js`).
+  `e2e/event-analytics.spec.js` (8), `e2e/live/analytics.live.spec.js` (3, a real purchase and
+  draw through the backend's ETL to the page) and unit tests for the data shaping
+  (`utils/analytics.js`).
+- **Another company's record says so (backend `other_company`).** A 403 with code `other_company`
+  shows "This belongs to another company (or to the platform), so you can't open or change it."
+  instead of "You need the … permission", and doesn't make the console re-read the account.
 - **One console for managers and admins (F5).** The manager and admin consoles are merged into
   one at `/console/*` (`pages/console/`); the eight pages that existed twice (idols, groups,
   events, products and their forms) are now one each. The header's console menu shows each link

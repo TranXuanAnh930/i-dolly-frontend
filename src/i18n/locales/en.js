@@ -68,6 +68,7 @@ export default {
     duplicate_ticket_type: 'This event already has that ticket type.',
     // Access and teams (backend RBAC redesign; docs/frontend-tasks/rbac-handoff.md there).
     forbidden_permission: 'You need the “{permission}” permission to do that.',
+    other_company: 'This belongs to another company (or to the platform), so you can\'t open or change it.',
     no_company: 'Your account isn\'t attached to a company. Contact an administrator.',
     company_inactive: 'This company is deactivated. An administrator can reactivate it.',
     company_not_empty: 'This company has concerts, idols, groups or managers, so it can\'t be deleted. Deactivate it instead.',

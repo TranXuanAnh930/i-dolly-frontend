@@ -26,7 +26,8 @@ Stop the stack with `docker compose -p idolly-e2e down` (add `-v` to drop its DB
 ### Without Docker (`LIVE_LOCAL=1`)
 
 Against a backend started directly on this machine: Postgres and Redis running locally, the API
-on port 8001 and a Celery worker, both with `DEBUG=true`, `FRONTEND_BASE_URL=http://localhost:8080`
+on port 8001 and a Celery worker with its embedded Beat (`--beat`: the analytics ETL runs on it),
+both with `DEBUG=true`, `FRONTEND_BASE_URL=http://localhost:8080`
 and `CORS_ORIGINS=http://localhost:8080`, the database migrated and seeded (`scripts/seed.py`),
 and each process's output written to `<LIVE_LOG_DIR>/idolly-e2e-backend.log` and
 `<LIVE_LOG_DIR>/idolly-e2e-worker.log` (the emails are read from there). Then:
@@ -56,6 +57,11 @@ SQL and Redis commands then run on this machine (`psql`, `redis-cli`) instead of
   invites a viewer, who gets no buyer data (the API's 403 names `buyer.read`) and no edit buttons;
   the last owner can't step down; deactivating the company shows its staff the console-closed
   page. Its tests run in order.
+- `analytics.live.spec.js` creates its own Nova event per run, with a direct-sale tier and a
+  one-seat lottery tier: a fan buys a ticket, two fans enter the lottery, the entry window is closed
+  in the database and the owner draws, the winner pays; it then waits for the worker's ETL (up to
+  2.5 minutes) and checks the numbers in `GET /analytics/concerts/{id}` and on the analytics page
+  (owner from the events table, admin), and that another company's owner gets `other_company`.
 
 ## Known gaps
 

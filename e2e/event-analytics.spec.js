@@ -90,11 +90,14 @@ test('a viewer can open it from the events table', async ({ page }) => {
   await expect(tile(page, 'tickets')).toHaveText('9')
 })
 
-test('another company\'s event shows the refusal', async ({ page }) => {
-  await mockApi(page, { user: users.manager, routes: { 'GET analytics/concerts/c-9': apiError(403, 'forbidden', 'Managers can only read their own company\'s concerts') } })
+test('another company\'s event says it is someone else\'s, and reloads nothing', async ({ page }) => {
+  const api = await mockApi(page, { user: users.manager, routes: { 'GET analytics/concerts/c-9': apiError(403, 'other_company', 'Managers can only see analytics for their own company\'s concerts') } })
   await open(page)
-  await expect(page.locator('.form-error')).toBeVisible()
+  await expect(page.locator('.form-error')).toHaveText('This belongs to another company (or to the platform), so you can\'t open or change it.')
   await expect(page.locator('.tiles')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/console\/events\/c-9\/analytics/)
+  // The boot read only: the refusal didn't send the console to re-read the account.
+  expect(api.callsTo('GET profile/me')).toHaveLength(1)
 })
 
 test('a fan has no analytics page', async ({ page }) => {
