@@ -45,7 +45,8 @@ src/
                        of pages for managers and admins, see §3)
   layout/              index.vue (AppLayout, mounted once for the whole session), Header.vue,
                        Footer.vue
-  components/          shared UI — cards, form primitives (Ui*), icons/, progress-loaders/
+  components/          shared UI — cards, form primitives (Ui*), icons/, progress-loaders/,
+                       analytics/ (the event analytics charts, see §3)
   store/               Pinia stores, one per domain concern — see §4
   services/            one *.service.js per backend router, all extending BaseService — see §5
   router/              routes.js (route table), middlewares.js (guards), index.js (router instance)
@@ -116,6 +117,18 @@ route:
   product (no company, no album/merch detail row, `POST /products/add_product`, offered for
   `platform.catalog`). The events table cancels an event in place (`event.manage`); the lottery
   draw runs from the event's form only, which knows whether every open entry window has closed.
+- **Event analytics.** `console-events-analytics` (`/console/events/:id/analytics`,
+  `console.read`, linked from each events-table row) reads `GET /analytics/concerts/{id}` through
+  `services/analytics/analytics.service.js`: five headline tiles, tickets or revenue per Japan day
+  by sale method (`components/analytics/DailySalesChart.vue`, a stacked bar per day in plain SVG,
+  with a hover/focus tooltip and a table view), and the lottery funnel
+  (`components/analytics/LotteryFunnel.vue`). `utils/analytics.js` shapes the response: days stay
+  `YYYY-MM-DD` strings (a `Date` would shift them by the browser's time zone), and the days
+  without sales between the first and the last are filled with zeros. No chart library: the two
+  series' colours (blue, orange) and the funnel's three blues were checked for colour-blind
+  separation and contrast; the orange is under 3:1 on white, which is why the table view and the
+  legend are always there. The numbers come from the backend's analytics facts, refreshed about
+  every minute, and miss sales from before analytics was switched on: the page says so.
 - The two old console trees' URLs (`/manager/*`, `/admin/*`) redirect to the same path under
   `/console/`, so bookmarks and links in older emails still open.
 - Public routes (events/members/groups/store, their detail pages, guidelines/about/contact,
@@ -220,7 +233,9 @@ Every service extends `BaseService` (`base.service.js`), which provides:
 - `getStaffPage(page, params)` — `GET {entity}/{page}` for the manager/admin settings-page
   bundles (`manager-idols-page`, `manager-events-page`, ...). Sends the bearer token, and on
   `401` refreshes once and retries (then drops the session and goes to login), on `403` reloads
-  the current user and leaves the staff area, and on `429` waits the seconds the `detail` names
+  the current user and leaves the staff area (but not for `other_company`: another company's or
+  the platform's record, refused with a permission the account does hold, so there's nothing to
+  reload and the page shows "This belongs to another company"), and on `429` waits the seconds the `detail` names
   (capped at 60) before one retry. An error that already redirected carries `redirected: true`,
   so pages skip showing it.
 - **404-as-empty-list convention**: any list endpoint that 404s on an empty result (rather than

@@ -8,6 +8,7 @@ import consoleEventFormPage from '../pages/console/ConsoleEventFormPage.vue'
 import consoleProductsPage from '../pages/console/ConsoleProductsPage.vue'
 import consoleProductFormPage from '../pages/console/ConsoleProductFormPage.vue'
 import consoleEventSalesPage from '../pages/console/ConsoleEventSalesPage.vue'
+import consoleEventAnalyticsPage from '../pages/console/ConsoleEventAnalyticsPage.vue'
 import consoleProductSalesPage from '../pages/console/ConsoleProductSalesPage.vue'
 import consoleLotteryResultsPage from '../pages/console/ConsoleLotteryResultsPage.vue'
 import consoleOrdersPage from '../pages/console/ConsoleOrdersPage.vue'
@@ -323,6 +324,13 @@ export const routes = [
     component: consoleEventSalesPage,
     props: true,
     meta: { isAuth: true, roles: STAFF, permission: P.consoleRead, titleKey: 'pageTitle.eventSales' }
+  },
+  {
+    path: '/console/events/:id/analytics',
+    name: 'console-events-analytics',
+    component: consoleEventAnalyticsPage,
+    props: true,
+    meta: { isAuth: true, roles: STAFF, permission: P.consoleRead, titleKey: 'pageTitle.eventAnalytics' }
   },
   {
     path: '/console/events/:id/lottery-results',
