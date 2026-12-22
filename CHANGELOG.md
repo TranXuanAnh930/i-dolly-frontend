@@ -16,6 +16,12 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 - **License notice restored.** `LICENSE` again carries the MIT notice of beauty-vuejs-boilerplate
   (Oleksandr Zmiievets), which this project was forked from and which was removed during the I-Dolly
   rebrand; the I-Dolly code is source-available for review, not licensed for reuse.
+- **Changed — prices are whole yen** (backend `plans/integer-yen.md`; needs the backend release that
+  ships it). The product form takes whole yen (`step="1"`, was `0.01`), and `withTax` is integer
+  arithmetic, giving the same yen as before for every price and the same as the backend's.
+- **Fixed — an order's lines didn't add up to its total.** The order page showed each line as
+  `price × qty` (the taxed unit price), while checkout taxes each line, so 2 × ¥15 read ¥34 against a
+  ¥33 total. It now shows the line's `line_total` from the API (backend `bugs.md` #44).
 
 ## 1.6.0 — 2026-12-22
 

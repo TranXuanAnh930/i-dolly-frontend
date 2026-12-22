@@ -33,7 +33,7 @@
           </label>
           <label class="field">
             <span class="field__label">{{ $t('managerProducts.price') }}</span>
-            <input type="number" min="0.01" step="0.01" v-model.number="form.price" required :disabled="isEditing">
+            <input type="number" min="1" step="1" v-model.number="form.price" required :disabled="isEditing">
             <span class="field__hint" v-if="isEditing">{{ $t('managerProductForm.priceLocked') }}</span>
             <span v-if="fieldError('price')" class="field__error">{{ fieldError('price') }}</span>
           </label>
