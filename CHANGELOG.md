@@ -13,6 +13,9 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+- **License notice restored.** `LICENSE` again carries the MIT notice of beauty-vuejs-boilerplate
+  (Oleksandr Zmiievets), which this project was forked from and which was removed during the I-Dolly
+  rebrand; the I-Dolly code is source-available for review, not licensed for reuse.
 - **Event analytics page.** `/console/events/:id/analytics` (anyone with `console.read`, linked as
   **Analytics** from each row of the events table) shows one event's numbers from the backend's
   analytics pipeline (`GET /analytics/concerts/{id}`): tickets sold, revenue, lottery entries, win
