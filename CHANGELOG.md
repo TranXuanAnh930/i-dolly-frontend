@@ -16,16 +16,16 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 - **License notice restored.** `LICENSE` again carries the MIT notice of beauty-vuejs-boilerplate
   (Oleksandr Zmiievets), which this project was forked from and which was removed during the I-Dolly
   rebrand; the I-Dolly code is source-available for review, not licensed for reuse.
-- **Event analytics page.** `/console/events/:id/analytics` (anyone with `console.read`, linked as
-  **Analytics** from each row of the events table) shows one event's numbers from the backend's
-  analytics pipeline (`GET /analytics/concerts/{id}`): tickets sold, revenue, lottery entries, win
-  rate and the winners' payment rate; tickets or revenue per Japan day, stacked by direct sale and
-  lottery, with a tooltip per day and a table view; and the lottery funnel (entries → wins →
-  paid). Charts are plain SVG, no new dependency. The page notes that numbers trail purchases by
-  about a minute and leave out sales from before analytics was switched on. Tests:
-  `e2e/event-analytics.spec.js` (8), `e2e/live/analytics.live.spec.js` (3, a real purchase and
-  draw through the backend's ETL to the page) and unit tests for the data shaping
-  (`utils/analytics.js`).
+
+## 1.6.0 — 2026-12-22
+
+**Upgrading:** needs backend 1.6.0 (it reads `company` and `permissions` from `/profile/me`, and
+uses the invitation, team, admin-user, audit and analytics endpoints). Deploy the backend first.
+Old `/manager/*` and `/admin/*` bookmarks redirect to `/console/*`. After the backend deploy, an
+admin names each company's owner (**Console › Users**, Make Owner) so owners get the Team page.
+
+### Console, permissions and teams
+
 - **Another company's record says so (backend `other_company`).** A 403 with code `other_company`
   shows "This belongs to another company (or to the platform), so you can't open or change it."
   instead of "You need the … permission", and doesn't make the console re-read the account.
@@ -81,10 +81,29 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
   backend that doesn't send `permissions` yet (derived from the role). Tests: permissions per
   role, the route guard and the 403 message (unit), a viewer, an editor and a deactivated company
   (Playwright).
+
+### Analytics
+
+- **Event analytics page.** `/console/events/:id/analytics` (anyone with `console.read`, linked as
+  **Analytics** from each row of the events table) shows one event's numbers from the backend's
+  analytics pipeline (`GET /analytics/concerts/{id}`): tickets sold, revenue, lottery entries, win
+  rate and the winners' payment rate; tickets or revenue per Japan day, stacked by direct sale and
+  lottery, with a tooltip per day and a table view; and the lottery funnel (entries → wins →
+  paid). Charts are plain SVG, no new dependency. The page notes that numbers trail purchases by
+  about a minute and leave out sales from before analytics was switched on. Tests:
+  `e2e/event-analytics.spec.js` (8), `e2e/live/analytics.live.spec.js` (3, a real purchase and
+  draw through the backend's ETL to the page) and unit tests for the data shaping
+  (`utils/analytics.js`).
+
+### Reliability
+
 - **Busy server message (backend #38).** A 503 `server_busy` (the backend queued the request during
   a traffic spike and nothing was done), or a bare 503 from the platform, shows "The site is very
   busy right now. Please try again in a moment." instead of the generic error. Purchases are not
   retried automatically.
+
+### CI and tests
+
 - **CI:** `.github/workflows/test.yml` runs lint, unit tests, the build and the mocked Playwright
   suite on every push and pull request to `main` and `develop`.
 - **Tests:** unit tests for the cart, orders, tickets and lottery-entry stores (fan-only fetching,
