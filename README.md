@@ -196,4 +196,6 @@ cross-cutting infra used app-wide.
 
 ## License
 
-Proprietary — all rights reserved.
+Source-available for review; not licensed for reuse. This project began as a fork of
+**beauty-vuejs-boilerplate** by Oleksandr Zmiievets, and the parts that remain from it stay under its
+MIT License. See [`LICENSE`](LICENSE) for both terms.
