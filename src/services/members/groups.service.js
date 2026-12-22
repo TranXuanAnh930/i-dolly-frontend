@@ -35,8 +35,8 @@ export class GroupsService extends BaseService {
   }
 
   // GET /groups/manager-groups-page — manager/admin only (see
-  // BaseService.getStaffPage). One bundled response for ManagerGroupsPage's
-  // table and ManagerGroupFormPage's groupById lookup: plain group rows
+  // BaseService.getStaffPage). One bundled response for ConsoleGroupsPage's
+  // table and ConsoleGroupFormPage's groupById lookup: plain group rows
   // only (a manager's own company's), no members/events/products.
   static getManagerGroupsPage () {
     return this.getStaffPage('manager-groups-page')

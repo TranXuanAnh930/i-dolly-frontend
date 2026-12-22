@@ -24,7 +24,8 @@ describe('toApiError', () => {
     [429, 'rate_limited', 'Too many requests. Please try again after 312 seconds.'],
     [500, 'internal_error', 'Internal Server Error'],
     [502, 'payment_gateway_unavailable', 'The payment gateway is not responding. Please try again.'],
-    [502, 'bad_gateway', 'Bad Gateway']
+    [502, 'bad_gateway', 'Bad Gateway'],
+    [503, 'server_busy', 'The server is busy. Please try again in a moment.']
   ])('maps a %i %s response', (status, code, detail) => {
     const error = toApiError(httpError(status, { detail, code }))
     expect(error).toBeInstanceOf(ApiError)
@@ -48,6 +49,15 @@ describe('toApiError', () => {
     const error = toApiError(httpError(502, { detail: 'The payment gateway is not responding. Please try again.', code: 'payment_gateway_unavailable' }))
     expect(error.message).toBe(i18n.global.t('errors.payment_gateway_unavailable'))
     expect(error.message).not.toBe(i18n.global.t('errors.internal_error'))
+  })
+
+  it('shows the busy message for the backend\'s 503 and for a bare 503 from the platform', () => {
+    const busy = toApiError(httpError(503, { detail: 'The server is busy. Please try again in a moment.', code: 'server_busy' }))
+    expect(busy.message).toBe('The site is very busy right now. Please try again in a moment.')
+    const platform = toApiError(httpError(503, '<html>Service Unavailable</html>'))
+    expect(platform.message).toBe(busy.message)
+    i18n.global.locale = 'ja'
+    expect(busy.message).toBe('ただいま大変混み合っています。少し時間をおいて再度お試しください。')
   })
 
   it('falls back to a generic rate-limit message when a 429 gives no seconds', () => {
@@ -105,7 +115,7 @@ describe('toApiError', () => {
     [429, 'rate_limited'],
     [500, 'internal_error'],
     [502, 'internal_error'],
-    [503, 'internal_error']
+    [503, 'server_busy']
   ])('derives a code from status %i when the body has none', (status, code) => {
     const error = toApiError(httpError(status, '<html>Bad Gateway</html>'))
     expect(error.code).toBe(code)
@@ -140,5 +150,38 @@ describe('toApiError', () => {
     const error = toApiError(httpError(400, { detail: 'x', code: 'sold_out' }))
     expect(error.is('not_on_sale', 'sold_out')).toBe(true)
     expect(error.is('not_on_sale')).toBe(false)
+  })
+})
+
+
+describe('a 403 for a missing permission', () => {
+  beforeEach(() => {
+    i18n.global.locale = 'en'
+  })
+
+  it('names the permission, translated', () => {
+    const error = toApiError(httpError(403, { detail: 'Missing permission: buyer.read', code: 'forbidden', permission: 'buyer.read' }))
+    expect(error.permission).toBe('buyer.read')
+    expect(error.message).toBe('You need the “See buyers” permission to do that.')
+    i18n.global.locale = 'ja'
+    expect(error.message).toBe('この操作には「購入者の閲覧」の権限が必要です。')
+  })
+
+  it('shows an unknown permission as it is', () => {
+    const error = new ApiError({ status: 403, code: 'forbidden', permission: 'future.thing' })
+    expect(error.message).toBe('You need the “future.thing” permission to do that.')
+  })
+
+  it('says another company\'s record is someone else\'s, not a missing permission', () => {
+    const error = toApiError(httpError(403, { detail: 'Managers can only see analytics for their own company\'s concerts', code: 'other_company' }))
+    expect(error.permission).toBeNull()
+    expect(error.message).toBe('This belongs to another company (or to the platform), so you can\'t open or change it.')
+    i18n.global.locale = 'ja'
+    expect(error.message).toBe('他の事務所（またはプラットフォーム）のものなので、開くことも変更することもできません。')
+  })
+
+  it('keeps the plain message without one', () => {
+    expect(toApiError(httpError(403, { detail: 'Forbidden', code: 'forbidden' })).message).toBe(i18n.global.t('errors.forbidden'))
+    expect(toApiError(httpError(403, { detail: 'x', code: 'company_inactive' })).message).toBe(i18n.global.t('errors.company_inactive'))
   })
 })

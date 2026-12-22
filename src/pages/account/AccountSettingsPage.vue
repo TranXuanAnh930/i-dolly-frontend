@@ -136,7 +136,7 @@ export default {
 
   computed: {
     isStaff () {
-      return ['manager', 'admin'].includes(this.$currentUser.role)
+      return this.$isStaff
     }
   },
 

@@ -21,6 +21,7 @@ export default {
     too_many_reset_requests: 'Too many reset requests for this email. Try again in an hour, and check your inbox for a link already sent.',
     method_not_allowed: 'That action isn\'t supported.',
     internal_error: 'Something went wrong. Please try again.',
+    server_busy: 'The site is very busy right now. Please try again in a moment.',
     bad_gateway: 'A service we depend on isn\'t responding. Please try again.',
     payment_gateway_unavailable: 'PayPal isn\'t responding right now. Nothing was charged or reserved; please try again.',
     invalid_image: 'That image can’t be used. Upload a JPEG, PNG, GIF or WebP file under 5 MB.',
@@ -64,7 +65,19 @@ export default {
     ticket_type_concert_mismatch: 'That ticket type doesn\'t belong to this event.',
     product_detail_kind_conflict: 'This product already has details of a different kind.',
     concert_capacity_exceeded: 'The ticket quantities add up to more than the venue\'s capacity.',
-    duplicate_ticket_type: 'This event already has that ticket type.'
+    duplicate_ticket_type: 'This event already has that ticket type.',
+    // Access and teams (backend RBAC redesign; docs/frontend-tasks/rbac-handoff.md there).
+    forbidden_permission: 'You need the “{permission}” permission to do that.',
+    other_company: 'This belongs to another company (or to the platform), so you can\'t open or change it.',
+    no_company: 'Your account isn\'t attached to a company. Contact an administrator.',
+    company_inactive: 'This company is deactivated. An administrator can reactivate it.',
+    company_not_empty: 'This company has concerts, idols, groups or managers, so it can\'t be deleted. Deactivate it instead.',
+    last_owner: 'Name another owner first (or revoke the pending invitations, if nobody else is left).',
+    invitation_pending: 'This email already has a pending invitation. Resend that one instead.',
+    invitation_invalid: 'This invitation link is invalid or has expired. Ask for a new one.',
+    email_in_use: 'An account with this email already exists. Ask an administrator for help.',
+    cannot_change_self: 'You can\'t demote or deactivate your own account.',
+    not_company_staff: 'Only a company\'s staff have a company role.'
   },
   // Browser tab titles — route meta.titleKey points here (see utils/pageTitle.js).
   pageTitle: {
@@ -97,6 +110,13 @@ export default {
     forgotPassword: 'Forgot password',
     resetPassword: 'Reset password',
     notFound: 'Page not found',
+    consoleUnavailable: 'Console unavailable',
+    acceptInvitation: 'Accept invitation',
+    team: 'Team',
+    companyInvitations: 'Company invitations',
+    users: 'Users',
+    auditLog: 'Audit log',
+    activity: 'Activity',
     idols: 'Idols',
     addIdol: 'Add idol',
     editIdol: 'Edit idol',
@@ -104,6 +124,7 @@ export default {
     editGroup: 'Edit group',
     addEvent: 'Add event',
     editEvent: 'Edit event',
+    eventAnalytics: 'Event analytics',
     eventSales: 'Event sales',
     lotteryResults: 'Lottery results',
     products: 'Products',
@@ -114,7 +135,6 @@ export default {
     companies: 'Companies',
     addCompany: 'Add company',
     editCompany: 'Edit company',
-    addManagerAccount: 'Add manager account'
   },
   sessionRestore: {
     eyebrow: 'Hang tight',
@@ -834,6 +854,168 @@ export default {
     noResults: 'No units yet.'
   },
 
+  // Permission names, for "You need the … permission" (keys: the permission with _ for .).
+  permissionNames: {
+    console_read: 'View the console',
+    buyer_read: 'See buyers',
+    talent_manage: 'Manage idols and groups',
+    event_manage: 'Manage events',
+    lottery_draw: 'Run lottery draws',
+    product_manage: 'Manage products',
+    order_fulfil: 'Ship orders',
+    members_manage: 'Manage the team',
+    audit_read: 'See the activity log',
+    lookup_manage: 'Manage colours, positions and genres',
+    platform_companies: 'Manage companies',
+    platform_users: 'Manage users',
+    platform_catalog: 'Manage the catalog',
+    platform_tickets: 'Manage tickets',
+    platform_orders: 'Override shipping'
+  },
+  companyRoles: {
+    owner: 'Owner',
+    editor: 'Editor',
+    viewer: 'Viewer'
+  },
+  invitationAccept: {
+    eyebrow: 'Team invitation',
+    title: 'Join {company}',
+    subtitle: 'You\'ve been invited as {role}. Choose your name and a password to create your account.',
+    submit: 'Create my account',
+    successMessage: 'Your account at {company} is ready. Log in to continue.',
+    invalidTitle: 'This invitation can\'t be used',
+    emailInUseTitle: 'You already have an account',
+    goToLogin: 'Go to login',
+    retry: 'Try again'
+  },
+  managerTeam: {
+    title: 'Team',
+    membersTitle: 'Members',
+    invitationsTitle: 'Invitations',
+    role: 'Role',
+    roleFor: 'Role for {name}',
+    you: '(you)',
+    removed: 'Removed',
+    remove: 'Remove',
+    confirmRemove: 'Remove {name} from the team? Their account is deactivated and they\'re signed out. An administrator can reactivate it.',
+    removedMessage: '{name} was removed from the team.',
+    roleChanged: '{name} is now {role}.',
+    noMembers: 'No members yet.',
+    invite: 'Invite',
+    inviteEmailPlaceholder: 'name{\'@\'}example.com',
+    invited: 'Invitation sent to {email}.',
+    resend: 'Resend',
+    resent: 'A new invitation was sent to {email}.',
+    revoke: 'Revoke',
+    confirmRevoke: 'Revoke the invitation to {email}? Its link stops working.',
+    expires: 'Expires',
+    expired: 'Expired',
+    noInvitations: 'No pending invitations.',
+    activityLink: 'Activity'
+  },
+  accountTypes: {
+    admin: 'Admin',
+    manager: 'Manager',
+    fan: 'Fan'
+  },
+  adminUsers: {
+    title: 'Users',
+    search: 'Search',
+    searchPlaceholder: 'Name or email',
+    accountType: 'Account type',
+    allAccountTypes: 'All account types',
+    company: 'Company',
+    allCompanies: 'All companies',
+    noResults: 'No users match.',
+    makeRole: 'Make {role}',
+    makeAdmin: 'Make admin',
+    makeFan: 'Make fan',
+    confirmMakeAdmin: 'Make {name} an admin? They leave their company and can act on every company.',
+    confirmMakeFan: 'Make {name} a fan? They lose any staff access and leave their company.',
+    confirmDeactivate: 'Deactivate {name}? They can\'t log in and are signed out until reactivated.',
+    roleChanged: '{name} is now {role}.',
+    madeAdmin: '{name} is now an admin.',
+    madeFan: '{name} is now a fan.',
+    deactivated: '{name} was deactivated.',
+    reactivated: '{name} was reactivated.'
+  },
+  adminCompanyInvitations: {
+    title: 'Invitations',
+    titleFor: 'Invitations — {company}',
+    intro: 'Managers join a company by invitation. Invite its first owner here; the owner can then invite the rest of the team.'
+  },
+  auditLog: {
+    title: 'Audit log',
+    activityTitle: 'Activity',
+    when: 'When',
+    who: 'Who',
+    action: 'Action',
+    company: 'Company',
+    changes: 'Changes',
+    allActions: 'All actions',
+    allCompanies: 'All companies',
+    platform: 'Platform',
+    system: 'System',
+    deletedAccount: 'Deleted account',
+    noEvents: 'Nothing recorded yet.',
+    retention: 'Events are kept for 90 days.'
+  },
+  auditActions: {
+    invitation_sent: 'Invitation sent',
+    invitation_resent: 'Invitation resent',
+    invitation_revoked: 'Invitation revoked',
+    invitation_accepted: 'Invitation accepted',
+    member_role_changed: 'Member role changed',
+    member_removed: 'Member removed',
+    user_created: 'Account created',
+    user_role_changed: 'Account type changed',
+    user_deactivated: 'Account deactivated',
+    user_reactivated: 'Account reactivated',
+    user_deleted: 'Account deleted',
+    company_created: 'Company created',
+    company_updated: 'Company updated',
+    company_deactivated: 'Company deactivated',
+    company_reactivated: 'Company reactivated',
+    company_deleted: 'Company deleted',
+    ticket_type_price_changed: 'Ticket price changed',
+    lottery_drawn: 'Lottery drawn',
+    order_status_overridden: 'Shipping status overridden',
+    ticket_created: 'Ticket issued',
+    ticket_updated: 'Ticket edited',
+    ticket_deleted: 'Ticket deleted'
+  },
+  auditFields: {
+    email: 'Email',
+    company_role: 'Company role',
+    status: 'Status',
+    invitation_id: 'Invitation',
+    is_active: 'Active',
+    role: 'Account type',
+    company_id: 'Company',
+    name: 'Name',
+    description: 'Description',
+    contact_email: 'Contact email',
+    price: 'Price',
+    entries: 'Entries',
+    winners: 'Winners',
+    shipping_status: 'Shipping status',
+    ticket_type_id: 'Ticket type',
+    user_id: 'User',
+    lottery_entry_id: 'Lottery entry',
+    issued_code: 'Issued code',
+    payment_id: 'Payment',
+    payment_deadline_at: 'Payment deadline'
+  },
+  consoleUnavailable: {
+    eyebrow: 'Console unavailable',
+    noCompanyTitle: 'Your account isn\'t attached to a company',
+    noCompanySub: 'A manager account works for one company. Ask an administrator to add you to yours.',
+    inactiveTitle: 'Your company\'s account is deactivated',
+    inactiveSub: 'Its console is closed until an administrator reactivates it. Your account and its data are kept.',
+    noAccessTitle: 'You don\'t have access to the console',
+    noAccessSub: 'Ask your company\'s owner or an administrator for access.',
+    goToStore: 'Go to the store'
+  },
   notFoundPage: {
     eyebrow: '404 Error',
     title: 'Off the Setlist',
@@ -968,6 +1150,9 @@ export default {
     ownerType: 'Owner',
     ownerTypeIdol: 'An idol',
     ownerTypeGroup: 'A group',
+    ownerTypePlatform: 'The platform (no company)',
+    platformHint: 'A platform product belongs to no company, so it has no release details. Only an admin can manage it.',
+    selectCompanyHint: 'Pick a company above to list its idols and groups.',
     idol: 'Idol',
     selectIdolPlaceholder: 'Select an idol…',
     group: 'Group',
@@ -992,6 +1177,41 @@ export default {
     unitPrice: 'Unit price',
     total: 'Total',
     noResults: 'No sales yet for this product.'
+  },
+
+  eventAnalytics: {
+    link: 'Analytics',
+    title: 'Analytics — {title}',
+    salesHistory: 'Sales history',
+    caveat: 'Paid tickets and lottery entries, updated about every minute. Days are Japan time. Sales from before analytics was switched on are not counted.',
+    loading: 'Loading…',
+    tiles: {
+      tickets: 'Tickets sold',
+      revenue: 'Revenue (tax incl.)',
+      entries: 'Lottery entries',
+      winRate: 'Win rate',
+      paymentRate: 'Winners who paid'
+    },
+    dailyTitle: '{metric} per day, by sale method',
+    metricLabel: 'Measure',
+    metric: { tickets: 'Tickets', revenue: 'Revenue' },
+    viewLabel: 'View',
+    view: { chart: 'Chart', table: 'Table' },
+    method: { direct: 'Direct sale', lottery: 'Lottery' },
+    total: 'Total',
+    day: 'Day',
+    dayFormat: 'MMM d',
+    dayFormatLong: 'EEE, MMM d, yyyy',
+    chartAria: '{metric} per day over {days} days, direct sale and lottery stacked',
+    noSales: 'No paid tickets yet.',
+    funnelTitle: 'Lottery funnel',
+    funnel: {
+      entries: 'Entries',
+      wins: 'Wins',
+      paid: 'Paid',
+      share: { wins: '{share} of entries', paid: '{share} of wins' }
+    },
+    noEntries: 'No lottery entries for this event.'
   },
 
   managerEventSales: {
@@ -1050,7 +1270,9 @@ export default {
     title: 'Companies',
     addCompany: '+ Add company',
     contactEmail: 'Contact email',
-    addManagerAccount: '+ Manager account',
+    invitations: 'Invitations',
+    deactivated: 'Deactivated',
+    confirmDeactivate: 'Deactivate {name}? Its managers lose access to the console until it\'s reactivated; its public pages stay.',
     noResults: 'No companies yet.'
   },
 
@@ -1061,14 +1283,6 @@ export default {
     updateSuccess: 'Company updated successfully.'
   },
 
-  adminManagerAccountForm: {
-    title: 'New manager account',
-    titleForCompany: 'New manager account for {company}',
-    createAccount: 'Create account',
-    creating: 'Creating…',
-    errorRequired: 'Name, email and a password of at least 6 characters are required.',
-    successMessage: 'Manager account created for {email}.'
-  },
   // Backend enum values (ticket_types.tier, product category names) mapped to
   // display labels — see utils/labels.js.
   labels: {

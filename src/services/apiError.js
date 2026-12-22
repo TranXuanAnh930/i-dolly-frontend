@@ -20,6 +20,9 @@ export function fallbackCodeForStatus (status) {
   if (status === 409) return 'conflict'
   if (status === 422) return 'validation_error'
   if (status === 429) return 'rate_limited'
+  // The backend's own 503 is server_busy (a traffic spike, nothing was done); a 503 from the
+  // platform in front of it (a deploy, a cold instance) means the same to the user: try again soon.
+  if (status === 503) return 'server_busy'
   if (status >= 500) return 'internal_error'
   if (status >= 400) return 'bad_request'
   return 'unknown'
@@ -46,12 +49,14 @@ function parseFieldErrors (detail) {
 }
 
 export class ApiError extends Error {
-  constructor ({ status = 0, code = 'network_error', detail = null } = {}) {
+  constructor ({ status = 0, code = 'network_error', detail = null, permission = null } = {}) {
     super()
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.detail = detail
+    // A 403 for a missing permission names it (e.g. "buyer.read").
+    this.permission = permission
     this.fieldErrors = status === 422 ? parseFieldErrors(detail) : {}
     this.retryAfter = status === 429 ? parseRetryAfter(detail) : null
   }
@@ -63,6 +68,10 @@ export class ApiError extends Error {
     const t = i18n.global
     const code = t.te(`errors.${this.code}`) ? this.code : fallbackCodeForStatus(this.status)
     if (code === 'rate_limited' && this.retryAfter == null) return t.t('errors.rate_limited_generic')
+    if (code === 'forbidden' && this.permission) {
+      const key = `permissionNames.${this.permission.replace(/\./g, '_')}`
+      return t.t('errors.forbidden_permission', { permission: t.te(key) ? t.t(key) : this.permission })
+    }
     return t.t(`errors.${code}`, { seconds: this.retryAfter })
   }
 
@@ -96,5 +105,6 @@ export function toApiError (error) {
   let detail = null
   if (data.detail !== undefined) detail = data.detail
   else if (typeof response.data === 'string' && response.data) detail = response.data
-  return new ApiError({ status, code, detail })
+  const permission = typeof data.permission === 'string' && data.permission ? data.permission : null
+  return new ApiError({ status, code, detail, permission })
 }

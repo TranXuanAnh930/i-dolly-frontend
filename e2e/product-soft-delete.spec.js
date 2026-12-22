@@ -26,7 +26,7 @@ function productsBackend () {
   }
 }
 
-for (const [role, path] of [['manager', '/manager/products'], ['admin', '/admin/products']]) {
+for (const [role, path] of [['manager', '/console/products'], ['admin', '/console/products']]) {
   test.describe(`${role} products page`, () => {
     const row = (page, name) => page.locator('tbody tr', { hasText: name })
 
@@ -110,13 +110,13 @@ test.describe('product edit form', () => {
 
   test('notes when the product is deactivated', async ({ page }) => {
     await mockApi(page, { user: users.manager, routes: { 'GET products/manager-product-form-page': formPage } })
-    await page.goto('/manager/products/p-2/edit')
+    await page.goto('/console/products/p-2/edit')
     await expect(page.getByText('This product is deactivated, so it isn\'t in the store.')).toBeVisible()
   })
 
   test('no note for an active product', async ({ page }) => {
     await mockApi(page, { user: users.manager, routes: { 'GET products/manager-product-form-page': formPage } })
-    await page.goto('/manager/products/p-1/edit')
+    await page.goto('/console/products/p-1/edit')
     await expect(page.getByRole('heading', { name: 'Edit product' })).toBeVisible()
     await expect(page.locator('input[type="number"]').first()).toHaveValue('2500')
     await expect(page.getByText('This product is deactivated')).toHaveCount(0)
@@ -124,7 +124,7 @@ test.describe('product edit form', () => {
 
   test('admin form shows the note too', async ({ page }) => {
     await mockApi(page, { user: users.admin, routes: { 'GET products/manager-product-form-page': formPage } })
-    await page.goto('/admin/products/p-2/edit')
+    await page.goto('/console/products/p-2/edit')
     await expect(page.getByText('This product is deactivated, so it isn\'t in the store.')).toBeVisible()
   })
 })

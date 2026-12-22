@@ -43,6 +43,9 @@ async function _sendStaffRequest (send, attempt = { refreshed: false, backedOff:
 
     // dynamic import for the same module-cycle reason as http.init.js
     const { AuthService } = await import('@/services/auth/auth.service')
+    // other_company: the account may do this, just not to another company's record, so there's
+    // nothing about it to reload.
+    if (status === 403 && error.response.data && error.response.data.code === 'other_company') throw error
     if (status === 403) {
       error.redirected = await AuthService.leaveStaffArea()
       throw error

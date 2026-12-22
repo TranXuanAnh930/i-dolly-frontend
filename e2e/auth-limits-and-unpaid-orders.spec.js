@@ -96,7 +96,7 @@ test.describe('manager orders: Ship only for paid orders', () => {
       user: users.manager,
       routes: { 'GET order/manager-orders-page': { body: { data: orders } } }
     })
-    await page.goto('/manager/orders')
+    await page.goto('/console/orders')
 
     await expect(row(page, 'Paid').getByRole('button', { name: 'Ship' })).toBeVisible()
     await expect(row(page, 'Processing').getByRole('button', { name: 'Ship' })).toBeVisible()
@@ -115,7 +115,7 @@ test.describe('manager orders: Ship only for paid orders', () => {
         'PATCH order/o-paid-pending/ship': { body: { ...orders[0], shippingstatus: { status: 'shipped' } } }
       }
     })
-    await page.goto('/manager/orders')
+    await page.goto('/console/orders')
     page.once('dialog', dialog => dialog.accept())
     await row(page, 'Paid').getByRole('button', { name: 'Ship' }).click()
     await expect(page.getByText('Order marked as shipped.')).toBeVisible()
@@ -131,7 +131,7 @@ test.describe('manager orders: Ship only for paid orders', () => {
         'PATCH order/o-paid-pending/ship': apiError(400, 'order_not_paid', 'Order is not paid')
       }
     })
-    await page.goto('/manager/orders')
+    await page.goto('/console/orders')
     page.once('dialog', dialog => dialog.accept())
     await row(page, 'Paid').getByRole('button', { name: 'Ship' }).click()
     await expect(page.getByText('This order hasn\'t been paid, so it can\'t be shipped.')).toBeVisible()
