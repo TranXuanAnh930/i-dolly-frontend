@@ -1,6 +1,6 @@
 export default {
   // API error messages by backend `code` (docs/api-spec.md §0) — read by
-  // ApiError.message (services/apiError.js).
+  // ApiError.message (services/apiError.ts).
   errors: {
     network_error: 'Couldn\'t reach the server. Check your connection and try again.',
     unknown: 'Something went wrong. Please try again.',
@@ -79,7 +79,7 @@ export default {
     cannot_change_self: 'You can\'t demote or deactivate your own account.',
     not_company_staff: 'Only a company\'s staff have a company role.'
   },
-  // Browser tab titles — route meta.titleKey points here (see utils/pageTitle.js).
+  // Browser tab titles — route meta.titleKey points here (see utils/pageTitle.ts).
   pageTitle: {
     events: 'Events',
     event: 'Event',
@@ -1284,7 +1284,7 @@ export default {
   },
 
   // Backend enum values (ticket_types.tier, product category names) mapped to
-  // display labels — see utils/labels.js.
+  // display labels — see utils/labels.ts.
   labels: {
     tier: {
       vip: 'VIP',

@@ -1,0 +1,18 @@
+{
+  // Phase 1 of the TypeScript migration (docs/plans/typescript.md): .ts files are strict;
+  // .js and plain <script> .vue files are allowed alongside and not checked yet.
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noEmit": true,
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"] }
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"],
+  "exclude": ["src/**/__tests__/**"]
+}

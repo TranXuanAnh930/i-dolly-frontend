@@ -95,7 +95,7 @@ export function checkAccessMiddleware (to, from, next) {
 }
 
 // meta.titleKey is an i18n key (pageTitle.*) rather than a finished string,
-// so the tab title follows the language switcher — see utils/pageTitle.js.
+// so the tab title follows the language switcher — see utils/pageTitle.ts.
 export function setPageTitleMiddleware (to, from, next) {
   const withTitle = to.matched.find(item => item.meta.titleKey)
   setRouteTitle(withTitle && withTitle.meta.titleKey)

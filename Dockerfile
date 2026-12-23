@@ -10,7 +10,7 @@ RUN npm ci
 COPY . .
 
 # Vite inlines VITE_* vars at build time, so the API URL must be a build arg
-# (changing it requires a rebuild). Empty falls back to src/env.js's default.
+# (changing it requires a rebuild). Empty falls back to src/env.ts's default.
 ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 

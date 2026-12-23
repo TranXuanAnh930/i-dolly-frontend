@@ -35,8 +35,7 @@ export class ShippingAddressesService extends BaseService {
       const response = await this.request({ auth: true }).get(`${this.entity}/fetch_byid/${id}`)
       return this.responseWrapper(response, response.data)
     } catch (error) {
-      const message = error.response && error.response.data ? error.response.data.detail : error.response && error.response.statusText
-      throw this.errorWrapper(error, message)
+      throw toApiError(error)
     }
   }
 }

@@ -1,5 +1,6 @@
 import { BaseService } from '../base.service'
-import { toApiError } from '../apiError'
+import type { ResponseWrapper } from '../util'
+import type { CartDetail, Schemas } from '@/types/api'
 
 // POST /Cart/add_cart, GET /Cart/see_cart, DELETE /Cart/delete_cart/{cart_id}
 // — all require auth, and are fan-account-only server-side (anything else
@@ -9,40 +10,25 @@ import { toApiError } from '../apiError'
 // service here uses, so this class doesn't lean on BaseService's generic
 // getAllPublic/create/update/remove.
 export class CartService extends BaseService {
-  static get entity () {
+  static override get entity (): string {
     return 'cart'
   }
 
   // Adding an already-in-cart product increments its quantity server-side
   // rather than erroring — this doubles as the only way to increase a
   // line's quantity, since there's no separate "update quantity" endpoint.
-  static async add (productId, quantity = 1) {
-    try {
-      const response = await this.request({ auth: true }).post(`${this.entity}/add_cart`, { product_id: productId, quantity })
-      return this.responseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+  static add (productId: string, quantity = 1): Promise<ResponseWrapper<unknown>> {
+    return this.call(() => this.route('post', '/cart/add_cart', { auth: true, body: { product_id: productId, quantity } }))
   }
 
   // An empty cart is 200 {"items": [], "total_price": 0}, not an error.
-  static async fetch () {
-    try {
-      const response = await this.request({ auth: true }).get(`${this.entity}/see_cart`)
-      return this.responseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+  static fetch (): Promise<ResponseWrapper<CartDetail>> {
+    return this.call(() => this.route('get', '/cart/see_cart', { auth: true }))
   }
 
   // Removes the whole line — there's no partial-quantity decrement, only
   // add (increment) and this (remove entirely).
-  static async remove (cartId) {
-    try {
-      const response = await this.request({ auth: true }).delete(`${this.entity}/delete_cart/${cartId}`)
-      return this.responseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+  static override remove (cartId: string): Promise<ResponseWrapper<Schemas['MessageResponse']>> {
+    return this.call(() => this.route('delete', '/cart/delete_cart/{cart_id}', { auth: true, path: { cart_id: cartId } }))
   }
 }

@@ -1,3 +1,5 @@
+import type { AxiosError } from 'axios'
+
 import i18n from '@/i18n'
 
 // One error type for every API call — see docs/api-spec.md §0 in the
@@ -12,7 +14,7 @@ const DETAIL_AS_SECONDARY = new Set(['bad_request', 'conflict', 'rule_violation'
 
 // For a code with no translation of its own (one added server-side later),
 // fall back to a generic message for its status.
-export function fallbackCodeForStatus (status) {
+export function fallbackCodeForStatus (status: number): string {
   if (!status) return 'network_error'
   if (status === 401) return 'not_authenticated'
   if (status === 403) return 'forbidden'
@@ -29,7 +31,7 @@ export function fallbackCodeForStatus (status) {
 }
 
 // "Too many requests. Please try again after 312 seconds." → 312
-function parseRetryAfter (detail) {
+function parseRetryAfter (detail: unknown): number | null {
   if (typeof detail !== 'string') return null
   const match = /(\d+)\s*second/i.exec(detail)
   return match ? Number(match[1]) : null
@@ -37,19 +39,36 @@ function parseRetryAfter (detail) {
 
 // A 422's detail is FastAPI's [{loc, msg, type}]; the field is loc's last
 // entry. First message per field wins.
-function parseFieldErrors (detail) {
-  const fieldErrors = {}
+function parseFieldErrors (detail: unknown): Record<string, string> {
+  const fieldErrors: Record<string, string> = {}
   if (!Array.isArray(detail)) return fieldErrors
-  detail.forEach(item => {
+  detail.forEach((item: { loc?: unknown, msg?: unknown } | null) => {
     const loc = item && Array.isArray(item.loc) ? item.loc : []
     const field = loc[loc.length - 1]
-    if (field !== undefined && !(field in fieldErrors)) fieldErrors[field] = item.msg
+    if (field !== undefined && !(String(field) in fieldErrors)) fieldErrors[String(field)] = String(item?.msg ?? '')
   })
   return fieldErrors
 }
 
+export interface ApiErrorInit {
+  status?: number
+  code?: string
+  /** A string for most errors, FastAPI's [{loc, msg, type}] for a 422. */
+  detail?: unknown
+  permission?: string | null
+}
+
 export class ApiError extends Error {
-  constructor ({ status = 0, code = 'network_error', detail = null, permission = null } = {}) {
+  readonly status: number
+  readonly code: string
+  readonly detail: unknown
+  readonly permission: string | null
+  readonly fieldErrors: Record<string, string>
+  readonly retryAfter: number | null
+  /** Set by BaseService.sendStaff when the visitor was already sent elsewhere (login, out of the console). */
+  redirected = false
+
+  constructor ({ status = 0, code = 'network_error', detail = null, permission = null }: ApiErrorInit = {}) {
     super()
     this.name = 'ApiError'
     this.status = status
@@ -64,7 +83,7 @@ export class ApiError extends Error {
   // Translated on read rather than frozen at construction, so a message
   // shown after a language switch comes out in the new language. Falls back
   // to a generic message for the status when the code has no translation.
-  get message () {
+  override get message (): string {
     const t = i18n.global
     const code = t.te(`errors.${this.code}`) ? this.code : fallbackCodeForStatus(this.status)
     if (code === 'rate_limited' && this.retryAfter == null) return t.t('errors.rate_limited_generic')
@@ -77,29 +96,31 @@ export class ApiError extends Error {
 
   // The server's English detail, only for the codes where it's the only
   // useful specifics (see DETAIL_AS_SECONDARY) — '' otherwise.
-  get secondaryText () {
+  get secondaryText (): string {
     return DETAIL_AS_SECONDARY.has(this.code) && typeof this.detail === 'string' ? this.detail : ''
   }
 
-  is (...codes) {
+  is (...codes: string[]): boolean {
     return codes.includes(this.code)
   }
 
-  get isNetworkError () {
+  get isNetworkError (): boolean {
     return this.status === 0
   }
 }
 
 // The one place an axios error becomes an ApiError. Anything that already
 // is one (e.g. rethrown from the auth interceptor) passes straight through.
-export function toApiError (error) {
+export function toApiError (error: unknown): ApiError {
   if (error instanceof ApiError) return error
-  const response = error && error.response
+  const response = (error as Partial<AxiosError> | null)?.response
   if (!response) {
-    return new ApiError({ status: 0, code: 'network_error', detail: error && error.message ? error.message : null })
+    const message = (error as { message?: unknown } | null)?.message
+    return new ApiError({ status: 0, code: 'network_error', detail: typeof message === 'string' && message ? message : null })
   }
 
-  const data = response.data && typeof response.data === 'object' ? response.data : {}
+  const data: { code?: unknown, detail?: unknown, permission?: unknown } =
+    response.data && typeof response.data === 'object' ? response.data : {}
   const status = response.status || 0
   const code = typeof data.code === 'string' && data.code ? data.code : fallbackCodeForStatus(status)
   let detail = null

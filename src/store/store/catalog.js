@@ -9,7 +9,7 @@ let inFlight = null
 
 // The generic product collection — every customer-facing page and the
 // manager/admin settings pages all have their own page-shaped endpoint
-// instead (services/products.service.js's getStorePagePublic/getDetailPublic/
+// instead (services/products.service.ts's getStorePagePublic/getDetailPublic/
 // getManagerProductsPage/getManagerProductFormPage, etc.), so this
 // store's only remaining consumers are Cart/Checkout/OrderDetails resolving a
 // cart line's product and theming it.

@@ -1,6 +1,6 @@
 export default {
   // API error messages by backend `code` (docs/api-spec.md §0) — read by
-  // ApiError.message (services/apiError.js).
+  // ApiError.message (services/apiError.ts).
   errors: {
     network_error: 'サーバーに接続できませんでした。通信環境をご確認のうえ、もう一度お試しください。',
     unknown: '問題が発生しました。もう一度お試しください。',
@@ -79,7 +79,7 @@ export default {
     cannot_change_self: '自分自身のアカウントを降格または無効化することはできません。',
     not_company_staff: '事務所のロールを持てるのは事務所のスタッフだけです。'
   },
-  // Browser tab titles — route meta.titleKey points here (see utils/pageTitle.js).
+  // Browser tab titles — route meta.titleKey points here (see utils/pageTitle.ts).
   pageTitle: {
     events: 'イベント',
     event: 'イベント詳細',
@@ -1282,7 +1282,7 @@ export default {
   },
 
   // Backend enum values (ticket_types.tier, product category names) mapped to
-  // display labels — see utils/labels.js.
+  // display labels — see utils/labels.ts.
   labels: {
     tier: {
       vip: 'VIP',

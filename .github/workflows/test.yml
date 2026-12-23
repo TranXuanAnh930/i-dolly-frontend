@@ -1,6 +1,6 @@
 name: CI
 
-# Lint, unit tests and a production build, then the mocked Playwright suite (e2e/, no backend
+# Lint, type check, unit tests and a production build, then the mocked Playwright suite (e2e/, no backend
 # needed). The live suite (e2e/live/) needs a running backend and stays manual.
 on:
   push:
@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
 

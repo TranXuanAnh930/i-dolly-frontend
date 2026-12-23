@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-import { Http, requestTimeout } from '../http.init'
+import { createHttp, requestTimeout } from '../http.init'
 import { ResponseWrapper } from '../util'
 import { useAuthStore } from '@/store/auth/auth'
 import { useUserStore } from '@/store/auth/user'
@@ -75,7 +75,7 @@ export class AuthService {
 
   static async makeLogout () {
     try {
-      const response = await new Http({ auth: true }).post('profile/logout', {}, { withCredentials: true })
+      const response = await createHttp({ auth: true }).post('profile/logout', {}, { withCredentials: true })
       return new ResponseWrapper(response, response.data)
     } catch (error) {
       throw toApiError(error)

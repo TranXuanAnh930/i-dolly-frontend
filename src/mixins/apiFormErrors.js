@@ -1,6 +1,6 @@
 import { useToastStore } from '@/store/toast'
 
-// Shared by the manager/admin forms: turns an ApiError (services/apiError.js)
+// Shared by the manager/admin forms: turns an ApiError (services/apiError.ts)
 // into what a form shows —
 //   - the translated message, returned for the form's own error banner
 //     ('' for invalid_image, which only shows on the image field),
@@ -9,7 +9,7 @@ import { useToastStore } from '@/store/toast'
 //   - per-field messages next to their inputs, read with fieldError(name):
 //     a 422's fieldErrors, plus invalid_image on the image field,
 //   - forbidden / fan_only_purchase as a permission toast (a 403 never logs
-//     anyone out — only a failed 401 refresh does, see http.init.js).
+//     anyone out — only a failed 401 refresh does, see http.init.ts).
 export default {
   data () {
     return {

@@ -1,5 +1,6 @@
 import { BaseService } from '../base.service'
-import { toApiError } from '../apiError'
+import type { ResponseWrapper } from '../util'
+import type { BodyOf, ManagerOrdersPage, Order } from '@/types/api'
 
 // POST /order/checkout — fan-account-only server-side (a manager/admin or
 // guest attempt 403s via FanOnlyPurchaseError). Returns the full created
@@ -9,29 +10,19 @@ import { toApiError } from '../apiError'
 // so callers must branch on `order.status`, not on the HTTP status, to know
 // whether the payment actually went through.
 export class OrderService extends BaseService {
-  static get entity () {
+  static override get entity (): string {
     return 'order'
   }
 
-  static async checkout (data) {
-    try {
-      const response = await this.request({ auth: true }).post(`${this.entity}/checkout`, data)
-      return this.responseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+  static checkout (data: BodyOf<'/order/checkout', 'post'>): Promise<ResponseWrapper<Order>> {
+    return this.call(() => this.route('post', '/order/checkout', { auth: true, body: data }))
   }
 
   // GET /order/fetch_placed_order — every order this fan has ever placed
   // (each with items/shippingstatus/shippingaddress already populated, same
   // as checkout's response). 200 [] on no orders yet.
-  static async fetchAll () {
-    try {
-      const response = await this.request({ auth: true }).get(`${this.entity}/fetch_placed_order`)
-      return this.responseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+  static fetchAll (): Promise<ResponseWrapper<Order[]>> {
+    return this.call(() => this.route('get', '/order/fetch_placed_order', { auth: true }))
   }
 
   // GET /order/manager-orders-page — manager/admin only. Paginated
@@ -41,15 +32,9 @@ export class OrderService extends BaseService {
   // carry real customer purchase history — company_id is only honored
   // server-side for an admin (a manager is always scoped to their own
   // company_id regardless of what's passed).
-  static async getManagerOrdersPage ({ companyId, page = 1, limit = 10 } = {}) {
-    try {
-      const params = { page, limit }
-      if (companyId) params.company_id = companyId
-      const response = await this.request({ auth: true }).get(`${this.entity}/manager-orders-page`, { params })
-      return this.responseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+  static getManagerOrdersPage ({ companyId, page = 1, limit = 10 }: { companyId?: string, page?: number, limit?: number } = {}): Promise<ResponseWrapper<ManagerOrdersPage>> {
+    const query = companyId ? { page, limit, company_id: companyId } : { page, limit }
+    return this.call(() => this.route('get', '/order/manager-orders-page', { auth: true, query }))
   }
 
   // PATCH /order/{id}/ship — manager/admin only, no request body. One
@@ -58,12 +43,7 @@ export class OrderService extends BaseService {
   // order, 400s an order that's already shipped/delivered/cancelled.
   // Returns the full updated Order; callers patch their own row's
   // shippingstatus straight from the response rather than refetching.
-  static async ship (orderId) {
-    try {
-      const response = await this.request({ auth: true }).patch(`${this.entity}/${orderId}/ship`)
-      return this.responseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+  static ship (orderId: string): Promise<ResponseWrapper<Order>> {
+    return this.call(() => this.route('patch', '/order/{order_id}/ship', { auth: true, path: { order_id: orderId } }))
   }
 }
