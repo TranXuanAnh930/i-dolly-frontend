@@ -16,8 +16,8 @@ repo's docs (or the running API itself) are the source of truth, not this one.
   helpers in `utils/`, and the order path (the orders, cart and catalog stores, `OrderDetailsPage`,
   `CheckoutPage`, `ConsoleOrdersPage`) are strict TypeScript; everything else is still JavaScript,
   allowed but not checked (`allowJs`, no `checkJs`). API shapes come from the backend's OpenAPI
-  schema: `src/types/api.gen.ts` is generated (`API_SCHEMA=<file or URL> npm run gen:api`) and never
-  edited, and `src/types/api.ts` names the types code uses. `src/vue-globals.d.ts` types what the app
+  schema: `src/types/api.gen.ts` is generated from the backend's `openapi.json` (`npm run gen:api`)
+  and never edited, and `src/types/api.ts` names the types code uses. `src/vue-globals.d.ts` types what the app
   adds to every component. `npm run typecheck` runs `vue-tsc`.
 - **Vue 3** (`^3.4.21`), **Options API** throughout — no `<script setup>`/Composition API in this
   codebase, stay consistent with that.

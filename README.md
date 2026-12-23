@@ -72,13 +72,15 @@ npm run typecheck
 ```
 
 `typecheck` runs `vue-tsc` over the TypeScript files (see `docs/plans/typescript.md`). The API types
-in `src/types/api.gen.ts` are generated from the backend's OpenAPI schema. Regenerate them after a
-backend change, naming the schema to read (there is no default, so another app on port 8000 can't
-be picked up by mistake):
+in `src/types/api.gen.ts` are generated from the backend's `openapi.json`. Regenerate them after a
+backend change:
 
 ```bash
-API_SCHEMA=http://localhost:8000/openapi.json npm run gen:api
+npm run gen:api
 ```
+
+It reads `../i-dolly-backend/openapi.json`; set `API_SCHEMA` to a file or a URL to read another one.
+CI warns when the types differ from the backend's `develop` (or `main`, for a release).
 
 ### Docker
 
