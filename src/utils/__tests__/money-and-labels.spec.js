@@ -15,10 +15,18 @@ describe('withTax', () => {
   // any difference is a 400 amount_mismatch. Expected values computed with the backend's formula.
   const BACKEND = {
     0: 0, 1: 1, 5: 6, 15: 17, 25: 28, 45: 50, 95: 105, 105: 116, 999: 1099, 1000: 1100,
-    1005: 1106, 1234: 1357, 2995: 3295, 4545: 5000, 9999: 10999, 10005: 11006, 123456: 135802
+    1005: 1106, 1234: 1357, 2995: 3295, 4545: 5000, 9999: 10999, 10005: 11006, 123456: 135802,
+    // Shared with the backend's tests/unit/test_money.py.
+    4: 4, 30: 33, 2010: 2211, 9999999: 10999999
   }
   it.each(Object.entries(BACKEND))('price %s → %s, same as the backend', (price, expected) => {
     expect(withTax(Number(price))).toBe(expected)
+  })
+
+  it('gives the same yen as the float formula it replaced, for every price up to 200k', () => {
+    for (let price = 0; price <= 200000; price++) {
+      if (withTax(price) !== Math.round(price * 1.1)) throw new Error(`differs at ${price}`)
+    }
   })
 
   it('returns whole yen', () => {

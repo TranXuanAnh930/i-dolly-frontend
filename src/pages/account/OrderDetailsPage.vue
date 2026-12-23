@@ -51,7 +51,7 @@
                 <span class="line__name">{{ line.name }}</span>
                 <span class="line__qty">&times;{{ line.qty }}</span>
               </span>
-              <span class="line__price">&yen;{{ formatNumber(line.price * line.qty) }}</span>
+              <span class="line__price">&yen;{{ formatNumber(line.lineTotal) }}</span>
             </component>
           </div>
 
@@ -123,7 +123,8 @@ export default {
           name: item.product_name || (product ? product.name : this.$t('orderDetails.unknownProduct')),
           onSale: Boolean(product),
           qty: item.quantity,
-          price: item.price
+          // What was charged for the line; adds up to the order total.
+          lineTotal: item.line_total
         }
       })
     }
