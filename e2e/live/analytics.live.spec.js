@@ -3,7 +3,7 @@
 // GET /analytics/concerts/{id} serves them to the page. One new Nova event per run, with a
 // direct-sale tier and a one-seat lottery tier. Serial: each test builds on the one before.
 import { test, expect } from '@playwright/test'
-import { api, apiLogin, registerFan, resetRateLimits, seeded, sql, uiLogin } from './support/backend'
+import { addEvent, api, apiLogin, ok, registerFan, resetRateLimits, seeded, sql, uiLogin } from './support/backend'
 
 test.describe.configure({ mode: 'serial' })
 test.beforeEach(() => resetRateLimits())
@@ -11,16 +11,9 @@ test.beforeEach(() => resetRateLimits())
 const DIRECT_PRICE = 5000
 const LOTTERY_PRICE = 7000
 const withTax = price => Math.round(price * 1.1)
-const hours = n => new Date(Date.now() + n * 3600 * 1000).toISOString()
 const japanToday = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' })
 
 const event = { title: `E2E Analytics ${Date.now()}`, id: null, directTier: null, lotteryTier: null, lotteryCampaign: null }
-
-async function ok (promise, what) {
-  const response = await promise
-  if (response.status >= 400) throw new Error(`${what}: ${response.status} ${JSON.stringify(response.data)}`)
-  return response.data
-}
 
 async function fanToken (prefix) {
   const fan = await registerFan(prefix)
@@ -28,29 +21,7 @@ async function fanToken (prefix) {
 }
 
 test.beforeAll(async () => {
-  const owner = await apiLogin(seeded.managerNova)
-  const me = await ok(api('GET', 'profile/me', { token: owner }), 'profile')
-  const page = await ok(api('GET', 'concerts/manager-events-page', { token: owner }), 'events page')
-  const concert = await ok(api('POST', 'concerts/add', {
-    token: owner,
-    json: { venue_id: page.venues[0].id, title: event.title, capacity: 100, event_datetime: hours(24 * 30), company_id: me.company_id }
-  }), 'add concert')
-  event.id = concert.id
-  const direct = await ok(api('POST', 'ticket_types/add', {
-    token: owner, json: { tier: 'regular', price: DIRECT_PRICE, total_quantity: 10, sale_method: 'direct', concert_id: event.id }
-  }), 'direct tier')
-  event.directTier = direct.id
-  await ok(api('POST', 'direct_sale_campaigns/add', {
-    token: owner, json: { ticket_type_id: direct.id, sale_start_at: hours(-1), sale_end_at: hours(24 * 7) }
-  }), 'direct campaign')
-  const lottery = await ok(api('POST', 'ticket_types/add', {
-    token: owner, json: { tier: 'vip', price: LOTTERY_PRICE, total_quantity: 1, sale_method: 'lottery', concert_id: event.id }
-  }), 'lottery tier')
-  event.lotteryTier = lottery.id
-  const campaign = await ok(api('POST', 'lottery_campaigns/add', {
-    token: owner, json: { ticket_type_id: lottery.id, entry_start_at: hours(-1), entry_end_at: hours(24), payment_deadline_hours: 48 }
-  }), 'lottery campaign')
-  event.lotteryCampaign = campaign.id
+  Object.assign(event, await addEvent(event.title, { directPrice: DIRECT_PRICE, lotteryPrice: LOTTERY_PRICE }))
 })
 
 test('a direct purchase and a drawn, paid lottery reach the analytics', async () => {

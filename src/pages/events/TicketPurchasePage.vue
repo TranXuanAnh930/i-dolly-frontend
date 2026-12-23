@@ -1,7 +1,7 @@
 <template>
   <UiPageLoader v-if="loading"/>
 
-  <div v-else-if="eligible" class="ticket-page">
+  <div v-else-if="eligible && concert" class="ticket-page">
     <section class="hero">
       <div class="wrapper hero__inner">
         <router-link :to="`/events/${concert.id}`" class="back-link">&larr; {{ concert.title }}</router-link>
@@ -74,7 +74,7 @@
           </div>
           <!-- e.g. sold_out / not_on_sale sending the fan back here to pick again -->
           <p class="form-error" v-if="error" :key="error">{{ error }}</p>
-          <p class="form-error" v-else-if="directSaleBlocked">
+          <p class="form-error" v-else-if="directSaleBlocked && unresolvedLotteryEntry">
             {{ $t('errors.lottery_entry_unresolved') }}
             <router-link :to="`/history/lottery/${unresolvedLotteryEntry.id}`" class="form-error__link">{{ $t('ticketPurchase.viewLotteryEntry') }} &rarr;</router-link>
           </p>
@@ -243,16 +243,20 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { parseISO } from 'date-fns'
 
 import { useTicketsStore } from '@/store/events/tickets'
 import { useLotteryEntriesStore } from '@/store/events/lotteryEntries'
 import { useToastStore } from '@/store/toast'
+import type { ApiError } from '@/services/apiError'
 import { ConcertsService } from '@/services/events/concerts.service'
 import { TicketTypesService } from '@/services/events/ticketTypes.service'
 import { TicketService } from '@/services/events/ticket.service'
 import { PaymentService } from '@/services/payment/payment.service'
+import type { Concert, LotteryEntry, Payment, Schemas, Ticket } from '@/types/api'
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { formatDate, formatEventDateTime, formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
@@ -261,7 +265,11 @@ import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
 import { setPageTitle } from '@/utils/pageTitle'
 import { tierLabel } from '@/utils/labels'
 
-export default {
+type TicketType = Schemas['TicketTypeRead']
+type LotteryCampaign = Schemas['LotteryCampaignRead']
+type DirectSaleCampaign = Schemas['DirectSaleCampaignRead']
+
+export default defineComponent({
   name: 'TicketPurchasePage',
 
   components: { VenueSeatMap, UiPageLoader },
@@ -273,11 +281,11 @@ export default {
   data () {
     return {
       loading: true,
-      concert: null,
-      ticketTypes: [],
+      concert: null as Concert | null,
+      ticketTypes: [] as TicketType[],
       step: 1,
-      selectedTierId: null,
-      campaignsByTierId: {},
+      selectedTierId: null as string | null,
+      campaignsByTierId: {} as Record<string, LotteryCampaign | DirectSaleCampaign>,
       form: {
         name: '',
         email: '',
@@ -285,21 +293,21 @@ export default {
         cardExpiry: '',
         cardCvc: ''
       },
-      gateway: 'mock',
+      gateway: 'mock' as Payment['payment_gateway'],
       simulateSucc: true,
       placing: false,
       error: '',
       // One key per purchase attempt (minted on reaching the confirm step,
       // reused on a retry) — see CheckoutPage.vue for why.
-      idempotencyKey: null,
+      idempotencyKey: null as string | null,
       orderNumber: '',
-      outcome: null,
-      paypalApprovalUrl: null
+      outcome: null as 'purchase' | 'declined' | 'redirecting' | null,
+      paypalApprovalUrl: null as string | null
     }
   },
 
   computed: {
-    color () {
+    color (): { hex: string, text: string } {
       const hex = this.concert ? paletteColorForId(this.concert.id) : '#cccccc'
       return { hex, text: contrastTextColor(hex) }
     },
@@ -307,13 +315,13 @@ export default {
     // with stock left, or a lottery tier with a currently open campaign.
     // Sold-out/lottery-closed tiers are left off the list entirely rather
     // than shown disabled, so there's nothing to select in the first place.
-    availableTicketTypes () {
+    availableTicketTypes (): TicketType[] {
       return this.ticketTypes.filter(tier => this.tierOnSale(tier))
     },
-    eligible () {
+    eligible (): boolean {
       return !!this.concert && this.concert.status === 'on_sale' && this.availableTicketTypes.length > 0
     },
-    ineligibleMessage () {
+    ineligibleMessage (): string {
       if (!this.concert) return this.$t('ticketPurchase.ineligibleNotFound')
       if (this.concert.status === 'sold_out') return this.$t('ticketPurchase.ineligibleSoldOut')
       if (this.concert.status === 'completed') return this.$t('ticketPurchase.ineligibleCompleted')
@@ -321,34 +329,34 @@ export default {
       if (this.ticketTypes.length && !this.availableTicketTypes.length) return this.$t('ticketPurchase.ineligibleUnavailable')
       return this.$t('ticketPurchase.ineligibleDefault')
     },
-    selectedTier () {
+    selectedTier (): TicketType | null {
       return this.availableTicketTypes.find(tier => tier.id === this.selectedTierId) || this.availableTicketTypes[0] || null
     },
-    isLotteryTier () {
+    isLotteryTier (): boolean {
       return !!this.selectedTier && this.selectedTier.sale_method === 'lottery'
     },
     // The fan's pending or won lottery entry for this concert, if any — the
     // same rule POST /tickets/checkout enforces (lottery_entry_unresolved),
     // checked here so a direct-sale tier is refused at selection instead of
     // after the fan has filled in payment details.
-    unresolvedLotteryEntry () {
-      if (!this.concert) return null
+    unresolvedLotteryEntry (): LotteryEntry | null {
+      const concert = this.concert
+      if (!concert) return null
       return useLotteryEntriesStore().items.find(entry =>
-        ['pending', 'won'].includes(entry.status) &&
-        entry.campaign && entry.campaign.ticket_type &&
-        entry.campaign.ticket_type.concert_id === this.concert.id
+        (entry.status === 'pending' || entry.status === 'won') &&
+        entry.campaign?.ticket_type?.concert_id === concert.id
       ) || null
     },
-    directSaleBlocked () {
+    directSaleBlocked (): boolean {
       return !!this.selectedTier && !this.isLotteryTier && !!this.unresolvedLotteryEntry
     },
-    total () {
+    total (): number {
       return this.selectedTier ? withTax(this.selectedTier.price) : 0
     },
-    dateLabel () {
+    dateLabel (): string {
       return this.concert ? formatEventDateTime(parseISO(this.concert.event_datetime)) : ''
     },
-    doorsLabel () {
+    doorsLabel (): string | null {
       return this.concert && this.concert.doors_open_at ? formatDate(parseISO(this.concert.doors_open_at), 'h:mm a') : null
     }
   },
@@ -356,7 +364,7 @@ export default {
   watch: {
     concert: {
       immediate: true,
-      handler (concert) {
+      handler (concert: Concert | null) {
         if (concert) setPageTitle(() => `${this.$t('pageTitle.tickets')} · ${concert.title}`)
       }
     },
@@ -374,7 +382,7 @@ export default {
           this.campaignsByTierId = this.campaignsByTierIdFrom(response.data)
 
           if (!this.availableTicketTypes.some(tier => tier.id === this.selectedTierId)) {
-            this.selectedTierId = this.availableTicketTypes.length ? this.availableTicketTypes[0].id : null
+            this.selectedTierId = this.availableTicketTypes[0]?.id ?? null
           }
         } catch {
           this.concert = null
@@ -397,13 +405,13 @@ export default {
   methods: {
     formatNumber,
     withTax,
-    stepClass (n) {
+    stepClass (n: number) {
       return { 'is-active': this.step === n, 'is-done': this.step > n }
     },
-    tierLabel (tier) {
+    tierLabel (tier: TicketType | null): string {
       return tier ? tierLabel(tier.tier) : ''
     },
-    remaining (tier) {
+    remaining (tier: TicketType): number {
       return Math.max(0, tier.total_quantity - tier.sold_quantity)
     },
     // A tier needs an open, in-window campaign to be selectable at all —
@@ -413,20 +421,20 @@ export default {
     // reason this page could've caught first. Mirrors LotteryEntryPage.vue's
     // own isEntryOpen check so a lottery tier shown as selectable here is
     // guaranteed enterable there too.
-    tierOnSale (tier) {
+    tierOnSale (tier: TicketType): boolean {
       if (!this.campaignsByTierId[tier.id]) return false
       return tier.sale_method === 'direct' ? this.remaining(tier) > 0 : true
     },
-    isEntryOpen (campaign) {
+    isEntryOpen (campaign: LotteryCampaign): boolean {
       const now = new Date()
       return campaign.status === 'open' && now >= new Date(campaign.entry_start_at) && now <= new Date(campaign.entry_end_at)
     },
-    isSaleOpen (campaign) {
+    isSaleOpen (campaign: DirectSaleCampaign): boolean {
       const now = new Date()
       return campaign.status === 'open' && now >= new Date(campaign.sale_start_at) && now <= new Date(campaign.sale_end_at)
     },
-    campaignsByTierIdFrom (detail) {
-      const byTierId = {}
+    campaignsByTierIdFrom (detail: Schemas['ConcertDetailRead']): Record<string, LotteryCampaign | DirectSaleCampaign> {
+      const byTierId: Record<string, LotteryCampaign | DirectSaleCampaign> = {}
       detail.lottery_campaigns.forEach(campaign => {
         if (!byTierId[campaign.ticket_type_id] && this.isEntryOpen(campaign)) byTierId[campaign.ticket_type_id] = campaign
       })
@@ -442,7 +450,7 @@ export default {
     // of asking the fan to pick a tier a second time.
     proceed () {
       this.error = ''
-      if (this.directSaleBlocked) return
+      if (this.directSaleBlocked || !this.concert) return
       if (this.isLotteryTier) {
         this.$router.push({ name: 'event-lottery-entry', params: { id: this.concert.id }, query: { tier: this.selectedTierId } })
       } else {
@@ -469,7 +477,7 @@ export default {
     // /tickets/checkout. Card fields aren't sent anywhere (same mock as
     // CheckoutPage.vue) — only simulateSucc reaches the backend.
     async placeOrder () {
-      if (this.placing) return
+      if (this.placing || !this.selectedTier || !this.idempotencyKey) return
       this.error = ''
       this.placing = true
 
@@ -483,18 +491,18 @@ export default {
         })
         await this.showTicketResult(response.data)
       } catch (err) {
-        await this.handlePurchaseError(err)
+        await this.handlePurchaseError(err as ApiError)
       } finally {
         this.placing = false
       }
     },
     // Payment outcomes are 200s (docs/api-spec.md §0): "paid", "cancelled"
-    // (declined mock payment) or "pending" (PayPal — go approve it).
-    async showTicketResult (ticket) {
+    // (declined mock payment) or "pending_payment" (PayPal — go approve it).
+    async showTicketResult (ticket: Ticket) {
       useTicketsStore().add(ticket)
 
-      if (ticket.status === 'pending') {
-        // docs/api-spec.md §6: checkout returns the ticket "pending" (not
+      if (ticket.status === 'pending_payment') {
+        // docs/api-spec.md §6: checkout returns the ticket unpaid (not
         // an error) — fetch the Payment row it created to read PayPal's
         // buyer-facing approval link, then send the fan there with a full
         // page redirect.
@@ -522,15 +530,15 @@ export default {
       // The tier's sold_quantity just changed server-side (on a
       // successful purchase) — refetch so ticketTypes stays accurate if
       // the buyer navigates back to step 1.
-      TicketTypesService.getByConcertPublic(this.concert.id).then(response => { this.ticketTypes = response.data }).catch(() => {})
+      if (this.concert) TicketTypesService.getByConcertPublic(this.concert.id).then(response => { this.ticketTypes = response.data }).catch(() => {})
     },
-    async handlePurchaseError (err) {
+    async handlePurchaseError (err: ApiError) {
       // A double submit: the first request already created the ticket —
       // show it (newest ticket for this concert), not an error.
       if (err.code === 'duplicate_idempotency_key') {
         const ticketsStore = useTicketsStore()
         await ticketsStore.fetchAll({ force: true })
-        const latest = ticketsStore.sorted.find(ticket => ticket.ticket_type && ticket.ticket_type.concert_id === this.concert.id)
+        const latest = ticketsStore.sorted.find(ticket => ticket.ticket_type?.concert_id === this.concert?.id)
         if (latest) {
           await this.showTicketResult(latest)
           return
@@ -548,6 +556,7 @@ export default {
       this.error = err.message
     },
     async reloadTiers () {
+      if (!this.concert) return
       try {
         const response = await ConcertsService.getDetailPublic(this.concert.id)
         this.ticketTypes = response.data.ticket_types
@@ -557,7 +566,7 @@ export default {
       }
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

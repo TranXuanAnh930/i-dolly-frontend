@@ -5,7 +5,8 @@
 import type { Schemas } from '@/types/api'
 
 export const SALE_METHODS = ['direct', 'lottery'] as const
-type SaleMethod = typeof SALE_METHODS[number]
+export type SaleMethod = typeof SALE_METHODS[number]
+export type SalesMetric = 'tickets' | 'revenue'
 
 interface DayCell {
   tickets: number

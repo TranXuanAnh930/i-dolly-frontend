@@ -2,7 +2,8 @@
 
 English | [日本語](typescript_JP.md)
 
-**Status:** phases 1 to 3 done (unreleased). Phase 4: everything but the components is done.
+**Status:** phases 1 to 3 done (unreleased). Phase 4: everything outside the components, and the money
+pages, are done.
 
 ## Why
 
@@ -84,7 +85,7 @@ the types with the fix.
 
 **Limit:** a warning can be ignored. Run `scripts/check-api-types.sh main` before a release.
 
-## Phase 4 — everything else (components open)
+## Phase 4 — everything else (74 components open)
 
 **Done: everything outside the components.** All services, stores, router files, mixins, plugins,
 i18n and `utils/` are strict TypeScript; only the unit tests stay JavaScript.
@@ -102,10 +103,24 @@ to `api.gen.ts` fails `npm run typecheck`: renaming a route, a path parameter, `
 `/profile/me`'s `permissions`, the unread `count`, a campaign's `draw_at` or a notification type, and
 adding a concert status.
 
-**Open: the components.** 90 of 93 `.vue` files are still JavaScript, so a page can still pass a wrong
-field to a typed service. Marking them all `lang="ts"` at once gives about 1,000 errors, mostly props
-and `data()` without types. Convert the money pages first (cart, history, product and ticket purchase,
-console sales), then the rest as they are touched. When every file is TypeScript, turn `allowJs` off.
+**Done: the money pages.** Cart, product detail, history, ticket details, ticket purchase, lottery
+entry, lottery result and payment, the two PayPal pages, the console's sales and analytics pages, and
+the components they show data in (`ReleaseCard`, `DailySalesChart`, `LotteryFunnel`).
+
+- A status that decides what a page says is looked up in a `Record<Status, ...>`, not a chain of
+  `===` with a default. A status added on the backend is then a type error, not a page that silently
+  says "confirmed".
+- The check found two bugs. A PayPal ticket purchase compared the ticket's status with `'pending'`,
+  which no ticket has (it is `pending_payment`), so the buyer saw "declined" and was never sent to
+  PayPal. History called an expired ticket "confirmed".
+
+**Checked:** each of these edits to `api.gen.ts` fails `npm run typecheck`: adding a ticket, order or
+payment status; renaming `pending_payment`, `price`, `resale_cap_quantity`, `pg_approval_url`,
+`line_total`, a sale's `source` or the analytics' `win_rate`.
+
+**Open: the other 74 of 93 `.vue` files** are still JavaScript, so those pages can still pass a wrong
+field to a typed service. Convert them as they are touched. When every file is TypeScript, turn
+`allowJs` off.
 
 ## Not planned
 
