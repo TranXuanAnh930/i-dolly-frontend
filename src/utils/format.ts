@@ -3,6 +3,9 @@ import { enUS, ja } from 'date-fns/locale'
 
 import i18n from '@/i18n'
 
+type Locale = 'en' | 'ja'
+type DateInput = Date | number
+
 const DATE_FNS_LOCALES = { en: enUS, ja }
 const INTL_LOCALES = { en: 'en-US', ja: 'ja-JP' }
 
@@ -10,11 +13,11 @@ const INTL_LOCALES = { en: 'en-US', ja: 'ja-JP' }
  * The active locale can change at any time (LanguageSwitcher), so this reads
  * i18n.global.locale fresh on every call rather than caching it.
  */
-export function currentLocale () {
+export function currentLocale (): Locale {
   return i18n.global.locale === 'ja' ? 'ja' : 'en'
 }
 
-export function formatDate (date, formatStr) {
+export function formatDate (date: DateInput, formatStr: string): string {
   return format(date, formatStr, { locale: DATE_FNS_LOCALES[currentLocale()] })
 }
 
@@ -31,7 +34,7 @@ const EVENT_DATE_TIME_FORMAT = {
   ja: 'yyyy年M月d日(E) · h:mm a'
 }
 
-export function formatEventDateTime (date) {
+export function formatEventDateTime (date: DateInput): string {
   return format(date, EVENT_DATE_TIME_FORMAT[currentLocale()], { locale: DATE_FNS_LOCALES[currentLocale()] })
 }
 
@@ -42,14 +45,14 @@ const CALENDAR_DATE_FORMAT = {
   ja: 'yyyy年M月d日'
 }
 
-export function formatCalendarDate (date) {
+export function formatCalendarDate (date: DateInput): string {
   return format(date, CALENDAR_DATE_FORMAT[currentLocale()], { locale: DATE_FNS_LOCALES[currentLocale()] })
 }
 
-export function formatNumber (value, options) {
+export function formatNumber (value: number | bigint, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(INTL_LOCALES[currentLocale()], options).format(value)
 }
 
-export function formatRelativeTime (date) {
+export function formatRelativeTime (date: DateInput): string {
   return formatDistanceToNow(date, { addSuffix: true, locale: DATE_FNS_LOCALES[currentLocale()] })
 }

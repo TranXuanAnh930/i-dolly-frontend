@@ -11,6 +11,10 @@
 
 ## 未リリース
 
+- **追加 — TypeScript フェーズ 1**（`docs/plans/typescript_JP.md`）。API の型をバックエンドの OpenAPI
+  スキーマから生成し（`npm run gen:api` → `src/types/api.gen.ts`）、サービス層の基盤、注文・カート・
+  決済・商品・分析の各サービス、`utils/` のヘルパーを strict な TypeScript にした。`npm run typecheck`
+  （`vue-tsc`）を CI で実行する。それ以外は当面 JavaScript のまま。挙動の変更はなし。
 - **ライセンス表示の復元。** `LICENSE` に、このプロジェクトのフォーク元で、I-Dolly へのリブランドの際に削除された
   beauty-vuejs-boilerplate（Oleksandr Zmiievets）の MIT の表示を戻した。I-Dolly のコードはレビューのためにソースを公開しており、
   再利用のライセンスは付与していない。

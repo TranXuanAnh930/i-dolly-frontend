@@ -7,7 +7,7 @@ import { API_URL } from '@/env'
  * <img src>. Returns null (not a broken-image path) when there's nothing
  * to show, so callers can fall back to a placeholder.
  */
-export function resolveMediaUrl (path) {
+export function resolveMediaUrl (path: string | null | undefined): string | null {
   if (!path) return null
   if (/^https?:\/\//i.test(path)) return path
   return `${API_URL}${path.startsWith('/') ? path : `/${path}`}`

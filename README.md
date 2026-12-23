@@ -64,10 +64,20 @@ Outputs a production build to `dist/`.
 npm run preview
 ```
 
-### Lint
+### Lint and type check
 
 ```bash
 npm run lint
+npm run typecheck
+```
+
+`typecheck` runs `vue-tsc` over the TypeScript files (see `docs/plans/typescript.md`). The API types
+in `src/types/api.gen.ts` are generated from the backend's OpenAPI schema; regenerate them after a
+backend change with the backend running on port 8000, or from a saved schema file:
+
+```bash
+npm run gen:api
+API_SCHEMA=./openapi.json npm run gen:api
 ```
 
 ### Docker
@@ -99,12 +109,12 @@ every target.
 | --- | --- |
 | `make install` | `npm ci` |
 | `make dev` / `build` / `preview` | Vite dev server, production build, preview of that build |
-| `make lint` / `test` | ESLint, vitest |
+| `make lint` / `typecheck` / `test` | ESLint, vue-tsc, vitest |
 | `make clean` | Remove `dist/` and `node_modules/` |
 | `make docker-build` / `docker-run` / `docker-stop` | Build the image, run it detached on `PORT`, stop it |
 | `make up` / `down` / `logs` | `docker compose` up (with rebuild), down, follow logs |
 
-`dev`, `build`, `lint` and `test` run `npm ci` first if `node_modules/` is missing or older than
+`dev`, `build`, `lint`, `typecheck` and `test` run `npm ci` first if `node_modules/` is missing or older than
 `package.json` / `package-lock.json`. Variables can be overridden on the command line, e.g.:
 
 ```bash

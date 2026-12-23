@@ -14,6 +14,22 @@ module.exports = {
     ecmaVersion: 'latest',
     sourceType: 'module'
   },
+  overrides: [
+    {
+      // TypeScript files (docs/plans/typescript.md). The generated API types are left as generated.
+      files: ['*.ts'],
+      parser: '@typescript-eslint/parser',
+      plugins: ['@typescript-eslint'],
+      extends: ['plugin:@typescript-eslint/recommended'],
+      rules: {
+        // TypeScript checks these itself, with types; ESLint's versions misfire on type-only names.
+        'no-undef': 'off',
+        'no-unused-vars': 'off',
+        '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }]
+      }
+    }
+  ],
+  ignorePatterns: ['src/types/api.gen.ts'],
   rules: {
     'no-console': process.env.NODE_ENV === 'production' ? 'warn' : 'off',
     'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'off',

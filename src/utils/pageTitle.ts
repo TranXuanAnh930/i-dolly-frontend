@@ -12,17 +12,17 @@ import { DOMAIN_TITLE } from '@/env'
 // title depends on loaded data (a product/event name). Both are stored as
 // something to re-evaluate rather than a finished string, so switching the
 // language re-renders whichever one is active without a reload.
-let routeTitleKey = null
-let override = null
+let routeTitleKey: string | null = null
+let override: (() => string) | null = null
 
-function apply () {
+function apply (): void {
   const text = override ? override() : routeTitleKey ? i18n.global.t(routeTitleKey) : ''
   document.title = text || DOMAIN_TITLE
 }
 
 // Called once per navigation — also drops the previous page's override, so
 // it can never leak onto the next page.
-export function setRouteTitle (titleKey) {
+export function setRouteTitle (titleKey: string | null | undefined): void {
   routeTitleKey = titleKey || null
   override = null
   apply()
@@ -31,7 +31,7 @@ export function setRouteTitle (titleKey) {
 // For pages that know a better title once their data loads. Pass a function
 // when the title contains translated text so it follows language switches,
 // e.g. setPageTitle(() => this.$t('orderDetails.title')).
-export function setPageTitle (title) {
+export function setPageTitle (title: string | (() => string)): void {
   override = typeof title === 'function' ? title : () => title
   apply()
 }

@@ -8,9 +8,9 @@
  */
 const PALETTE = ['#E4007F', '#F2B705', '#1F8FD6', '#B6379C', '#1FA876', '#E8492C']
 
-export function paletteColorForId (id) {
+export function paletteColorForId (id: string | number): string {
   const n = typeof id === 'number' ? id : String(id).split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
-  return PALETTE[Math.abs(n) % PALETTE.length]
+  return PALETTE[Math.abs(n) % PALETTE.length] as string
 }
 
 /**
@@ -19,7 +19,7 @@ export function paletteColorForId (id) {
  * text — pick black or white based on relative luminance so text stays
  * legible against whatever color comes back.
  */
-export function contrastTextColor (hex) {
+export function contrastTextColor (hex: string | null | undefined): string {
   const clean = String(hex || '').replace('#', '')
   if (clean.length !== 6) return '#ffffff'
 

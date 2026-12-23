@@ -5,6 +5,6 @@
 // exactly like the backend's with_tax (app/utils/tax.py).
 const TAX_RATE_PERCENT = 10
 
-export function withTax (price) {
+export function withTax (price: number): number {
   return Math.floor((price * (100 + TAX_RATE_PERCENT) + 50) / 100)
 }
