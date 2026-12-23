@@ -3096,6 +3096,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AccessTokenRead
+         * @description Login. The refresh token is only ever sent as an httponly cookie.
+         */
+        AccessTokenRead: {
+            /** Access Token */
+            access_token: string;
+        };
+        /**
          * AccountType
          * @description Account types an admin can switch a user to; a manager account only comes from an invitation.
          * @enum {string}
@@ -3130,7 +3138,7 @@ export interface components {
             /** Track Count */
             track_count?: number | null;
             /** @default physical */
-            format: components["schemas"]["ReleaseFormat"];
+            format?: components["schemas"]["ReleaseFormat"];
             /**
              * Product Id
              * Format: uuid
@@ -3144,9 +3152,9 @@ export interface components {
         /** AlbumDetailRead */
         AlbumDetailRead: {
             /** Release Date */
-            release_date?: string | null;
+            release_date: string | null;
             /** Track Count */
-            track_count?: number | null;
+            track_count: number | null;
             /** @default physical */
             format: components["schemas"]["ReleaseFormat"];
             /**
@@ -3166,7 +3174,7 @@ export interface components {
             /** Track Count */
             track_count?: number | null;
             /** @default physical */
-            format: components["schemas"]["ReleaseFormat"];
+            format?: components["schemas"]["ReleaseFormat"];
         };
         /** AlbumGenreAssign */
         AlbumGenreAssign: {
@@ -3197,9 +3205,9 @@ export interface components {
         /** AlbumMini */
         AlbumMini: {
             /** Release Date */
-            release_date?: string | null;
+            release_date: string | null;
             /** Track Count */
-            track_count?: number | null;
+            track_count: number | null;
         };
         /** ArtistRef */
         ArtistRef: {
@@ -3213,7 +3221,7 @@ export interface components {
             /** Name */
             name: string;
             /** Color Hex */
-            color_hex?: string | null;
+            color_hex: string | null;
         };
         /**
          * AuditAction
@@ -3339,7 +3347,7 @@ export interface components {
              * Format
              * @default physical
              */
-            format: string;
+            format?: string;
             /** Edition */
             edition?: string | null;
             /** Color Id */
@@ -3362,7 +3370,7 @@ export interface components {
              * Scope
              * @default
              */
-            scope: string;
+            scope?: string;
             /** Client Id */
             client_id?: string | null;
             /**
@@ -3608,7 +3616,7 @@ export interface components {
             /** Title */
             title: string;
             /** Description */
-            description?: string | null;
+            description: string | null;
             /** Capacity */
             capacity: number;
             /**
@@ -3617,7 +3625,7 @@ export interface components {
              */
             event_datetime: string;
             /** Doors Open At */
-            doors_open_at?: string | null;
+            doors_open_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -3677,7 +3685,7 @@ export interface components {
             /** Title */
             title: string;
             /** Description */
-            description?: string | null;
+            description: string | null;
             /** Capacity */
             capacity: number;
             /**
@@ -3686,7 +3694,7 @@ export interface components {
              */
             event_datetime: string;
             /** Doors Open At */
-            doors_open_at?: string | null;
+            doors_open_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -3866,9 +3874,9 @@ export interface components {
             /** Name */
             name: string;
             /** Debut Date */
-            debut_date?: string | null;
+            debut_date: string | null;
             /** Description */
-            description?: string | null;
+            description: string | null;
             /**
              * Id
              * Format: uuid
@@ -3906,9 +3914,9 @@ export interface components {
             /** Name */
             name: string;
             /** Debut Date */
-            debut_date?: string | null;
+            debut_date: string | null;
             /** Description */
-            description?: string | null;
+            description: string | null;
             /**
              * Id
              * Format: uuid
@@ -3980,12 +3988,12 @@ export interface components {
             /** Name */
             name: string;
             /** Description */
-            description?: string | null;
+            description: string | null;
         };
         /** IdolDetailRead */
         IdolDetailRead: {
             idol: components["schemas"]["IdolWithPositions"];
-            group?: components["schemas"]["IdolDetailGroup"] | null;
+            group: components["schemas"]["IdolDetailGroup"] | null;
             /**
              * Siblings
              * @default []
@@ -4008,7 +4016,7 @@ export interface components {
              * Is Primary
              * @default false
              */
-            is_primary: boolean;
+            is_primary?: boolean;
         };
         /** IdolPositionRead */
         IdolPositionRead: {
@@ -4031,19 +4039,19 @@ export interface components {
             /** Name */
             name: string;
             /** Group Id */
-            group_id?: string | null;
+            group_id: string | null;
             /** Date Of Birth */
-            date_of_birth?: string | null;
+            date_of_birth: string | null;
             /** Hometown */
-            hometown?: string | null;
+            hometown: string | null;
             /** Color Id */
-            color_id?: string | null;
+            color_id: string | null;
             /** Short Intro */
-            short_intro?: string | null;
+            short_intro: string | null;
             /** Long Description */
-            long_description?: string | null;
+            long_description: string | null;
             /** Profile Image Url */
-            profile_image_url?: string | null;
+            profile_image_url: string | null;
             /**
              * Id
              * Format: uuid
@@ -4091,19 +4099,19 @@ export interface components {
             /** Name */
             name: string;
             /** Group Id */
-            group_id?: string | null;
+            group_id: string | null;
             /** Date Of Birth */
-            date_of_birth?: string | null;
+            date_of_birth: string | null;
             /** Hometown */
-            hometown?: string | null;
+            hometown: string | null;
             /** Color Id */
-            color_id?: string | null;
+            color_id: string | null;
             /** Short Intro */
-            short_intro?: string | null;
+            short_intro: string | null;
             /** Long Description */
-            long_description?: string | null;
+            long_description: string | null;
             /** Profile Image Url */
-            profile_image_url?: string | null;
+            profile_image_url: string | null;
             /**
              * Id
              * Format: uuid
@@ -4131,8 +4139,8 @@ export interface components {
              * @default []
              */
             idol_positions: components["schemas"]["IdolPositionRead"][];
-            color?: components["schemas"]["IdolColorRead"] | null;
-            group?: components["schemas"]["GroupMini"] | null;
+            color: components["schemas"]["IdolColorRead"] | null;
+            group: components["schemas"]["GroupMini"] | null;
         };
         /** InquiryCreate */
         InquiryCreate: {
@@ -4165,7 +4173,7 @@ export interface components {
             /** Answerable */
             answerable: boolean;
             /** Answer */
-            answer?: string | null;
+            answer: string | null;
         };
         /** InstantAnswerRequest */
         InstantAnswerRequest: {
@@ -4173,7 +4181,7 @@ export interface components {
             /** Content */
             content: string;
             /** @default en */
-            lang: components["schemas"]["FaqLanguage"];
+            lang?: components["schemas"]["FaqLanguage"];
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -4249,9 +4257,9 @@ export interface components {
             /** Name */
             name: string;
             /** Profile Image Url */
-            profile_image_url?: string | null;
+            profile_image_url: string | null;
             /** Color Hex */
-            color_hex?: string | null;
+            color_hex: string | null;
         };
         /** LotteryCampaignCreate */
         LotteryCampaignCreate: {
@@ -4269,7 +4277,7 @@ export interface components {
              * Payment Deadline Hours
              * @default 48
              */
-            payment_deadline_hours: number;
+            payment_deadline_hours?: number;
             /**
              * Ticket Type Id
              * Format: uuid
@@ -4336,7 +4344,7 @@ export interface components {
              * Payment Deadline Hours
              * @default 48
              */
-            payment_deadline_hours: number;
+            payment_deadline_hours?: number;
             status?: components["schemas"]["CampaignStatus"] | null;
         };
         /** LotteryDrawResultRead */
@@ -4508,9 +4516,9 @@ export interface components {
             /** Name */
             name: string;
             /** Description */
-            description?: string | null;
+            description: string | null;
             /** Contact Email */
-            contact_email?: string | null;
+            contact_email: string | null;
             /**
              * Id
              * Format: uuid
@@ -4539,7 +4547,7 @@ export interface components {
              */
             company_id: string;
             /** @default editor */
-            company_role: components["schemas"]["CompanyRole"];
+            company_role?: components["schemas"]["CompanyRole"];
         };
         /** ManagerEventsPageRead */
         ManagerEventsPageRead: {
@@ -4664,8 +4672,8 @@ export interface components {
             id: string;
             role: components["schemas"]["UserRole"];
             /** Company Id */
-            company_id?: string | null;
-            company_role?: components["schemas"]["CompanyRole"] | null;
+            company_id: string | null;
+            company_role: components["schemas"]["CompanyRole"] | null;
             /**
              * Is Active
              * @default true
@@ -4691,9 +4699,9 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            company?: components["schemas"]["CompanyMembership"] | null;
+            company: components["schemas"]["CompanyMembership"] | null;
             /** Permissions */
-            permissions?: string[];
+            permissions: string[];
         };
         /** MemberRead */
         MemberRead: {
@@ -4745,9 +4753,9 @@ export interface components {
         /** MerchDetailRead */
         MerchDetailRead: {
             /** Edition */
-            edition?: string | null;
+            edition: string | null;
             /** Color Id */
-            color_id?: string | null;
+            color_id: string | null;
             /**
              * Product Id
              * Format: uuid
@@ -4890,7 +4898,7 @@ export interface components {
              */
             shipping_address_id: string;
             /** @default mock */
-            gateway: components["schemas"]["PaymentGateway"];
+            gateway?: components["schemas"]["PaymentGateway"];
             /** Simulate Succ */
             simulate_succ?: boolean | null;
             /**
@@ -4912,9 +4920,9 @@ export interface components {
              */
             id: string;
             /** Order Id */
-            order_id?: string | null;
+            order_id: string | null;
             /** Ticket Id */
-            ticket_id?: string | null;
+            ticket_id: string | null;
             /**
              * User Id
              * Format: uuid
@@ -4933,7 +4941,7 @@ export interface components {
             /** Pg Signature */
             pg_signature: string | null;
             /** Pg Approval Url */
-            pg_approval_url?: string | null;
+            pg_approval_url: string | null;
             /**
              * Created At
              * Format: date-time
@@ -4996,18 +5004,18 @@ export interface components {
             /** Quantity */
             quantity: number;
             /** Image Url */
-            image_url?: string | null;
+            image_url: string | null;
             /** Category */
             category: string;
-            album?: components["schemas"]["AlbumMini"] | null;
+            album: components["schemas"]["AlbumMini"] | null;
             /**
              * Genres
              * @default []
              */
             genres: components["schemas"]["GenreRead"][];
-            artist?: components["schemas"]["ArtistRef"] | null;
+            artist: components["schemas"]["ArtistRef"] | null;
             /** Resale Cap Quantity */
-            resale_cap_quantity?: number | null;
+            resale_cap_quantity: number | null;
         };
         /** ProductCreate */
         ProductCreate: {
@@ -5044,7 +5052,7 @@ export interface components {
             /** Quantity */
             quantity: number;
             /** Image Url */
-            image_url?: string | null;
+            image_url: string | null;
             /**
              * Id
              * Format: uuid
@@ -5100,7 +5108,7 @@ export interface components {
             /** Quantity */
             quantity: number;
             /** Image Url */
-            image_url?: string | null;
+            image_url: string | null;
             /**
              * Id
              * Format: uuid
@@ -5143,6 +5151,16 @@ export interface components {
             /** Revenue */
             revenue: number;
         };
+        /**
+         * SessionRenewedRead
+         * @description A new session for someone already signed in: a refresh, or a changed password.
+         */
+        SessionRenewedRead: {
+            /** Access Token */
+            access_token: string;
+            /** Msg */
+            msg: string;
+        };
         /** SetPasswordRequest */
         SetPasswordRequest: {
             /** Token */
@@ -5155,7 +5173,7 @@ export interface components {
             /** Address Line1 */
             address_line1: string;
             /** Address Line2 */
-            address_line2?: string | null;
+            address_line2: string | null;
             /** City */
             city: string;
             /** Postal Code */
@@ -5195,6 +5213,28 @@ export interface components {
          * @enum {string}
          */
         ShippingStatus: "pending" | "processing" | "shipped" | "delivered" | "cancelled";
+        /**
+         * ShippingStatusRead
+         * @description The whole shipping_status row, for the routes about it alone.
+         */
+        ShippingStatusRead: {
+            status: components["schemas"]["ShippingStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+        };
         /** ShippingStatusResponse */
         ShippingStatusResponse: {
             status: components["schemas"]["ShippingStatus"];
@@ -5221,7 +5261,7 @@ export interface components {
             /** Amount */
             amount: number;
             /** @default mock */
-            gateway: components["schemas"]["PaymentGateway"];
+            gateway?: components["schemas"]["PaymentGateway"];
             /** Simulate Succ */
             simulate_succ?: boolean | null;
             /**
@@ -5339,7 +5379,7 @@ export interface components {
             /** Total Quantity */
             total_quantity: number;
             /** @default lottery */
-            sale_method: components["schemas"]["SaleMethod"];
+            sale_method?: components["schemas"]["SaleMethod"];
             /**
              * Concert Id
              * Format: uuid
@@ -5418,8 +5458,8 @@ export interface components {
             id: string;
             role: components["schemas"]["UserRole"];
             /** Company Id */
-            company_id?: string | null;
-            company_role?: components["schemas"]["CompanyRole"] | null;
+            company_id: string | null;
+            company_role: components["schemas"]["CompanyRole"] | null;
             /**
              * Is Active
              * @default true
@@ -5488,7 +5528,7 @@ export interface components {
             /** Total Capacity */
             total_capacity: number;
             /** Contact Info */
-            contact_info?: string | null;
+            contact_info: string | null;
             /**
              * Id
              * Format: uuid
@@ -5522,7 +5562,7 @@ export interface components {
             /** Amount */
             amount: number;
             /** @default mock */
-            gateway: components["schemas"]["PaymentGateway"];
+            gateway?: components["schemas"]["PaymentGateway"];
             /** Simulate Succ */
             simulate_succ?: boolean | null;
             /**
@@ -6111,7 +6151,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccessTokenRead"];
                 };
             };
             /** @description Validation Error */
@@ -6140,7 +6180,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SessionRenewedRead"];
                 };
             };
         };
@@ -6235,7 +6275,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SessionRenewedRead"];
                 };
             };
             /** @description Validation Error */
@@ -7025,7 +7065,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CartRead"];
                 };
             };
             /** @description Validation Error */
@@ -7374,7 +7414,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ShippingStatusRead"];
                 };
             };
             /** @description Validation Error */
@@ -7407,7 +7447,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ShippingStatusRead"];
                 };
             };
             /** @description Validation Error */

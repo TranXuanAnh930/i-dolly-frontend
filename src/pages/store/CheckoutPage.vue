@@ -317,7 +317,7 @@ export default defineComponent({
         // page redirect (not a new tab — PayPal itself redirects back to
         // this same tab when the fan approves or cancels).
         const paymentResponse = await PaymentService.getOrderStatus(order.id)
-        this.paypalApprovalUrl = paymentResponse.data.pg_approval_url ?? null
+        this.paypalApprovalUrl = paymentResponse.data.pg_approval_url
         if (this.paypalApprovalUrl) {
           window.location.href = this.paypalApprovalUrl
           return

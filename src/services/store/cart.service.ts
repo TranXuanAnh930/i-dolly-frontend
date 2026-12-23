@@ -17,7 +17,7 @@ export class CartService extends BaseService {
   // Adding an already-in-cart product increments its quantity server-side
   // rather than erroring — this doubles as the only way to increase a
   // line's quantity, since there's no separate "update quantity" endpoint.
-  static add (productId: string, quantity = 1): Promise<ResponseWrapper<unknown>> {
+  static add (productId: string, quantity = 1): Promise<ResponseWrapper<Schemas['CartRead']>> {
     return this.call(() => this.route('post', '/cart/add_cart', { auth: true, body: { product_id: productId, quantity } }))
   }
 

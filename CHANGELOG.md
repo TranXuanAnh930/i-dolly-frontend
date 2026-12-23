@@ -21,6 +21,9 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 - **Added — TypeScript, phase 2: orders end to end.** The orders, cart and catalog stores and the order
   details, checkout and console orders pages are strict TypeScript, so renaming an API field they show
   (such as `line_total`) fails the type check.
+- **Added — TypeScript, phase 3: types that stay current.** `npm run gen:api` reads the `openapi.json`
+  the backend now commits, and CI warns when the types differ from the backend's branch. Request
+  fields with a default can be left out.
 - **Fixed — removing a guest's cart item right after signing in**, before the server cart had loaded,
   sent a delete for a row that doesn't exist. It now loads the server's cart.
 - **Fixed — a failed address load in account settings** showed a raw JavaScript error instead of the

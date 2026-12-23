@@ -2,7 +2,7 @@
 
 English | [日本語](typescript_JP.md)
 
-**Status:** phases 1 and 2 done (unreleased). Phases 3 and 4 are open.
+**Status:** phases 1 to 3 done (unreleased). Phase 4 is open.
 
 ## Why
 
@@ -23,9 +23,9 @@ its own, and JavaScript keeps working alongside TypeScript throughout.
 - `tsconfig.json`: `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`; `allowJs` without
   `checkJs`, so JavaScript is allowed and not checked yet.
 - `npm run typecheck` (`vue-tsc --noEmit`), in CI between lint and unit tests.
-- `API_SCHEMA=<file or URL> npm run gen:api` writes `src/types/api.gen.ts`. The source has no default,
-  so another app on port 8000 can't be read by mistake. The file is committed so CI and Vercel need
-  no backend. `src/types/api.ts` names the shapes code uses (`Order`, `CartDetail`, ...).
+- `npm run gen:api` writes `src/types/api.gen.ts` from the backend's schema (phase 3 says which). The
+  file is committed so CI and Vercel need no backend. `src/types/api.ts` names the shapes code uses
+  (`Order`, `CartDetail`, ...).
 - `BaseService.route(method, path, options)`: the path is a key of the generated schema and decides
   the response type and the path params, query and body the call must pass. After `gen:api`, a renamed
   route or a changed response model fails the type check in the service that calls it.
@@ -65,20 +65,27 @@ bug this migration exists for, #44), `company_total`, `pg_approval_url` or the a
 **Still unchecked on this path:** `ShippingAddressesService`, the user store and the toast store are
 JavaScript. Checkout declares the address type itself, so its fields are checked but the route isn't.
 
-## Phase 3 — keep the types current (open; mostly backend work)
+## Phase 3 — keep the types current (done)
 
-CI here checks the code against the committed types, not against the backend, so stale types pass.
+CI here checks the code against the committed types, so types that no longer match the backend pass.
+Three things keep them current:
 
-- The backend commits its `openapi.json`, and its CI fails when the file differs from what the app
-  generates. An API change then shows up in the backend PR's diff.
-- `gen:api` reads that file. The PR that changes the schema has a matching frontend PR.
-- Routes with no `response_model` type as `unknown` (`POST /cart/add_cart`): give them one.
-- Set `json_schema_serialization_defaults_required=True` on the backend's response models, then add
-  `--default-non-nullable=false` to `gen:api`. Until then a request field with a default (`gateway` at
-  checkout) has to be passed explicitly: the flag alone would also mark about 25 response fields
-  optional that the backend always sends.
+- The backend commits `openapi.json` (`make openapi`), and its CI fails when the file differs from what
+  the app generates, so an API change shows in the backend PR's diff.
+- `gen:api` reads that file from the backend checkout next to this one.
+- CI here compares the types with the backend branch of the same name as the PR's target
+  (`scripts/check-api-types.sh`). A difference is a warning, not a failure, so that a backend merge
+  doesn't block unrelated frontend work.
 
-This can run before or alongside phase 2; neither blocks the other.
+On the backend, every route now has a response model, so nothing types as `unknown`
+(`CartService.add` returns `CartRead`), and every response field is required. That made
+`--default-non-nullable=false` safe to turn on: a request field with a default, such as `gateway` at
+checkout, can be left out, and no response field turned optional.
+
+**After a backend change:** `npm run gen:api`, `npm run typecheck`, fix what it reports, and commit
+the types with the fix.
+
+**Limit:** a warning can be ignored. Run `scripts/check-api-types.sh main` before a release.
 
 ## Phase 4 — everything else (open)
 
