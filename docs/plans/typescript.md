@@ -2,8 +2,8 @@
 
 English | [日本語](typescript_JP.md)
 
-**Status:** phases 1 to 3 done (unreleased). Phase 4: everything outside the components, and the money
-pages, are done.
+**Status:** phases 1 to 3 are done, and phase 4 for everything outside the components and for the
+money pages (released in 1.7.0). 74 of 93 `.vue` files are still JavaScript.
 
 ## Why
 

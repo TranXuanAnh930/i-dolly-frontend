@@ -19,7 +19,10 @@ Built with Vue 3, Vite, Pinia and vue-i18n. Talks to a separate FastAPI backend
   `BaseService` wrapper
 - Sass (`@use` module API)
 - Docker + nginx — optional containerized production build (see [Docker](#docker))
-- No test suite — correctness is verified by lint + build + manual/live browser checks
+- TypeScript (strict), being adopted in phases: everything outside the components, and the money pages
+  (see [`docs/plans/typescript.md`](docs/plans/typescript.md))
+- Tests: [Vitest](https://vitest.dev/) for units, [Playwright](https://playwright.dev/) end to end
+  against a mocked API in CI, and a live suite against a real backend (`e2e/live/`)
 
 ## Getting started
 
@@ -69,6 +72,13 @@ npm run preview
 ```bash
 npm run lint
 npm run typecheck
+```
+
+### Test
+
+```bash
+npm test           # unit
+npm run test:e2e   # end to end, mocked API
 ```
 
 `typecheck` runs `vue-tsc` over the TypeScript files (see `docs/plans/typescript.md`). The API types

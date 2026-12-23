@@ -13,25 +13,13 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
-- **Added — TypeScript, phase 1** (`docs/plans/typescript.md`). API types are generated from the
-  backend's OpenAPI schema (`npm run gen:api` → `src/types/api.gen.ts`); the service plumbing, the
-  order, cart, payment, products and analytics services, and the helpers in `utils/` are now strict
-  TypeScript. Those services call routes through the schema, so a renamed route or a changed response
-  model fails `npm run typecheck` (`vue-tsc`, in CI). Everything else stays JavaScript for now.
-- **Added — TypeScript, phase 2: orders end to end.** The orders, cart and catalog stores and the order
-  details, checkout and console orders pages are strict TypeScript, so renaming an API field they show
-  (such as `line_total`) fails the type check.
-- **Added — TypeScript, phase 3: types that stay current.** `npm run gen:api` reads the `openapi.json`
-  the backend now commits, and CI warns when the types differ from the backend's branch. Request
-  fields with a default can be left out.
-- **Added — TypeScript, phase 4, first part: everything outside the components.** All services, stores,
-  router files, mixins, plugins, i18n and helpers are strict TypeScript, and every service call is
-  checked against the backend's schema. Removed because nothing uses them any more: `BaseService`'s
-  generic `create`/`update`/`remove`/`getAllPublic`/`getByIdPublic`/`getStaffPage`, `core/assert` and
-  the `util` dependency. No behaviour change intended; 90 `.vue` files are still JavaScript.
-- **Added — TypeScript, phase 4, second part: the money pages.** Cart, product detail, history, ticket
-  purchase and details, lottery entry, result and payment, PayPal, and the console's sales and
-  analytics pages are strict TypeScript. 74 of 93 `.vue` files are still JavaScript.
+## 1.7.0 — 2026-12-23
+
+**Upgrading:** needs backend 1.7.0 (the order page reads the new `line_total`). Deploy the backend
+first. No setting is added or changed.
+
+### Tickets, lottery wins and the cart
+
 - **Fixed — buying a direct-sale ticket with PayPal** showed "declined" and never opened PayPal: the page
   waited for the ticket status `pending`, but an unpaid ticket is `pending_payment`. History now lists
   such a ticket as awaiting PayPal payment.
@@ -44,15 +32,43 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
   sent a delete for a row that doesn't exist. It now loads the server's cart.
 - **Fixed — a failed address load in account settings** showed a raw JavaScript error instead of the
   translated message.
-- **License notice restored.** `LICENSE` again carries the MIT notice of beauty-vuejs-boilerplate
-  (Oleksandr Zmiievets), which this project was forked from and which was removed during the I-Dolly
-  rebrand; the I-Dolly code is source-available for review, not licensed for reuse.
-- **Changed — prices are whole yen** (backend `plans/integer-yen.md`; needs the backend release that
-  ships it). The product form takes whole yen (`step="1"`, was `0.01`), and `withTax` is integer
-  arithmetic, giving the same yen as before for every price and the same as the backend's.
+
+### Whole-yen prices
+
+- **Changed — prices are whole yen** (backend `plans/integer-yen.md`). The product form takes whole yen
+  (`step="1"`, was `0.01`), and `withTax` is integer arithmetic, giving the same yen as before for
+  every price and the same as the backend's.
 - **Fixed — an order's lines didn't add up to its total.** The order page showed each line as
   `price × qty` (the taxed unit price), while checkout taxes each line, so 2 × ¥15 read ¥34 against a
   ¥33 total. It now shows the line's `line_total` from the API (backend `bugs.md` #44).
+
+### TypeScript
+
+- **Added — TypeScript, phase 1** (`docs/plans/typescript.md`). API types are generated from the
+  backend's OpenAPI schema (`npm run gen:api` → `src/types/api.gen.ts`); the service plumbing, the
+  order, cart, payment, products and analytics services, and the helpers in `utils/` are now strict
+  TypeScript. Those services call routes through the schema, so a renamed route or a changed response
+  model fails `npm run typecheck` (`vue-tsc`, in CI).
+- **Added — TypeScript, phase 2: orders end to end.** The orders, cart and catalog stores and the order
+  details, checkout and console orders pages are strict TypeScript, so renaming an API field they show
+  (such as `line_total`) fails the type check.
+- **Added — TypeScript, phase 3: types that stay current.** `npm run gen:api` reads the `openapi.json`
+  the backend now commits, and CI warns when the types differ from the backend's branch. Request
+  fields with a default can be left out.
+- **Added — TypeScript, phase 4, first part: everything outside the components.** All services, stores,
+  router files, mixins, plugins, i18n and helpers are strict TypeScript, and every service call is
+  checked against the backend's schema. Removed because nothing uses them any more: `BaseService`'s
+  generic `create`/`update`/`remove`/`getAllPublic`/`getByIdPublic`/`getStaffPage`, `core/assert` and
+  the `util` dependency. No behaviour change intended.
+- **Added — TypeScript, phase 4, second part: the money pages.** Cart, product detail, history, ticket
+  purchase and details, lottery entry, result and payment, PayPal, and the console's sales and
+  analytics pages are strict TypeScript. 74 of 93 `.vue` files are still JavaScript.
+
+### License
+
+- **License notice restored.** `LICENSE` again carries the MIT notice of beauty-vuejs-boilerplate
+  (Oleksandr Zmiievets), which this project was forked from and which was removed during the I-Dolly
+  rebrand; the I-Dolly code is source-available for review, not licensed for reuse.
 
 ## 1.6.0 — 2026-12-22
 
