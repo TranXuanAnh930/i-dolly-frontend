@@ -1,3 +1,5 @@
+import { defineComponent } from 'vue'
+
 import { useCompaniesStore } from '@/store/members/companies'
 import { useConsoleStore } from '@/store/console'
 
@@ -5,12 +7,12 @@ import { useConsoleStore } from '@/store/console'
 // account works on its own company; an admin picks one (ConsoleCompanyPicker)
 // and the server's lists, which return every company to an admin, are
 // narrowed to it here. `companyId` is '' while an admin hasn't picked.
-export default {
+export default defineComponent({
   computed: {
-    picksCompany () {
+    picksCompany (): boolean {
       return this.$currentUser.role === 'admin'
     },
-    companyId () {
+    companyId (): string {
       return this.picksCompany ? useConsoleStore().pickedCompanyId : (this.$currentUser.company_id || '')
     },
     companies () {
@@ -25,8 +27,8 @@ export default {
   methods: {
     // Rows of the working company: all of them for staff (the server already
     // scoped them), the picked company's for an admin.
-    ofCompany (rows) {
+    ofCompany<T extends { company_id?: string | null }> (rows: T[]): T[] {
       return this.picksCompany ? rows.filter(row => row.company_id === this.companyId) : rows
     }
   }
-}
+})

@@ -12,11 +12,13 @@ repo's docs (or the running API itself) are the source of truth, not this one.
 ## 1. Tech stack
 
 - **TypeScript** (`~5.6`), being adopted in phases (`docs/plans/typescript.md`). The service
-  layer's plumbing, the typed services (order, cart, payment, products, analytics) and the pure
-  helpers in `utils/` are `.ts`, strict; everything else is still JavaScript, allowed but not
-  checked (`allowJs`, no `checkJs`). API shapes come from the backend's OpenAPI schema:
-  `src/types/api.gen.ts` is generated (`API_SCHEMA=<file or URL> npm run gen:api`) and never edited, and `src/types/api.ts`
-  names the types code uses. `npm run typecheck` runs `vue-tsc`.
+  layer's plumbing, the typed services (order, cart, payment, products, analytics), the pure
+  helpers in `utils/`, and the order path (the orders, cart and catalog stores, `OrderDetailsPage`,
+  `CheckoutPage`, `ConsoleOrdersPage`) are strict TypeScript; everything else is still JavaScript,
+  allowed but not checked (`allowJs`, no `checkJs`). API shapes come from the backend's OpenAPI
+  schema: `src/types/api.gen.ts` is generated (`API_SCHEMA=<file or URL> npm run gen:api`) and never
+  edited, and `src/types/api.ts` names the types code uses. `src/vue-globals.d.ts` types what the app
+  adds to every component. `npm run typecheck` runs `vue-tsc`.
 - **Vue 3** (`^3.4.21`), **Options API** throughout — no `<script setup>`/Composition API in this
   codebase, stay consistent with that.
 - **Vite** (`^5.1.6`) — dev server, build, and preview all go through it (`npm run dev` / `build` /
@@ -63,7 +65,7 @@ src/
   utils/               pure helper functions (format, media, notification, palette, tax,
                        permissions, ...)
   mixins/              currentUser.js ($currentUser, $isStaff, $can(permission)) + index.js
-                       (registration); consoleCompany.js (a console page's working company,
+                       (registration); consoleCompany.ts (a console page's working company,
                        see §3) is imported by the pages that use it
   data/                static lookup data (e.g. statusMeta.js for StatusBadge)
   core/                small internal helpers (assert/, index.js)
@@ -203,7 +205,7 @@ actions: {
 - `notifications.js` — no `loaded` flag; it's poll-driven, not fetch-once. Owns its own polling
   loop (`startPolling`/`stopPolling`, 20s interval, pauses on `visibilitychange`) — see
   `business_logic.md` §6 for the actual polling contract this implements.
-- `cart.js` — no `loaded`; always considered ready, either localStorage-backed (guest/non-fan) or
+- `cart.ts` — no `loaded`; always considered ready, either localStorage-backed (guest/non-fan) or
   server-backed (fan), gated by an `isServerBacked` getter. `clearOnLogout` empties it rather than
   restoring a pre-login guest cart.
 - `user.js` — no fetchAll/loaded pattern at all: a single `getCurrent()` action plus

@@ -47,6 +47,7 @@ export type { Method }
 // The shapes pages work with most.
 export type Order = Schemas['Order']
 export type OrderItem = Schemas['OrderItem']
+export type ProductCard = Schemas['ProductCard']
 export type CartDetail = Schemas['CartDetailRead']
 export type Payment = Schemas['PaymentResponse']
 export type ProductSalesPage = Schemas['ProductSalesPageRead']

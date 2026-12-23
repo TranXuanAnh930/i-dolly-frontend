@@ -260,7 +260,7 @@ export const routes = [
 
   // --- the console: one for staff and admins. roles = account type (staff
   // only); permission = what the page needs; a staff account works on its
-  // own company, an admin on the one picked (mixins/consoleCompany.js). ---
+  // own company, an admin on the one picked (mixins/consoleCompany.ts). ---
   {
     path: '/console/idols',
     name: 'console-idols',

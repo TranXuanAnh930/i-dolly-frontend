@@ -18,6 +18,11 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
   order, cart, payment, products and analytics services, and the helpers in `utils/` are now strict
   TypeScript. Those services call routes through the schema, so a renamed route or a changed response
   model fails `npm run typecheck` (`vue-tsc`, in CI). Everything else stays JavaScript for now.
+- **Added — TypeScript, phase 2: orders end to end.** The orders, cart and catalog stores and the order
+  details, checkout and console orders pages are strict TypeScript, so renaming an API field they show
+  (such as `line_total`) fails the type check.
+- **Fixed — removing a guest's cart item right after signing in**, before the server cart had loaded,
+  sent a delete for a row that doesn't exist. It now loads the server's cart.
 - **Fixed — a failed address load in account settings** showed a raw JavaScript error instead of the
   translated message.
 - **License notice restored.** `LICENSE` again carries the MIT notice of beauty-vuejs-boilerplate

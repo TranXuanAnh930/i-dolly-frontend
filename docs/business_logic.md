@@ -153,7 +153,7 @@ not surfaced as an error to the fan.
 
 ## 7. Cart & checkout
 
-- A **guest or non-fan** cart lives entirely in `localStorage` (`cart.js`'s `isServerBacked`
+- A **guest or non-fan** cart lives entirely in `localStorage` (`cart.ts`'s `isServerBacked`
   getter is false). A **logged-in fan**'s cart is server-backed — added the moment they're logged
   in, cleared (not merged into a server cart) on logout.
 - Checkout is a **mock payment gateway** — `simulate_succ` is a flag the fan explicitly picks on
@@ -161,7 +161,7 @@ not surfaced as an error to the fan.
   "simulate success"/"simulate failure" radio choice), not a real card processor integration. This
   is deliberate for the demo, not a stub waiting to be replaced imminently.
 - A resale cap can restrict how many of one product a single order can include — the qty stepper
-  on `ProductDetailPage.vue` is resale-cap-aware; check `orders.js`'s usage there before assuming a
+  on `ProductDetailPage.vue` is resale-cap-aware; check `orders.ts`'s usage there before assuming a
   fan can always buy unlimited quantity of something.
 
 ## 8. Catalog relationships

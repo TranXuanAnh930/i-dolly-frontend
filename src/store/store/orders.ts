@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 
+import type { ApiError } from '@/services/apiError'
 import { OrderService } from '@/services/store/order.service'
+import type { Order } from '@/types/api'
 import { useUserStore } from '../auth/user'
 
 // Real orders, fan-account-only server-side — mirrors cartStore's
@@ -9,21 +11,21 @@ import { useUserStore } from '../auth/user'
 // guest session just always sees an empty list.
 export const useOrdersStore = defineStore('orders', {
   state: () => ({
-    items: [],
+    items: [] as Order[],
     loading: false,
     loaded: false,
-    error: null
+    error: null as string | null
   }),
 
   getters: {
-    sorted (state) {
-      return [...state.items].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    sorted (state): Order[] {
+      return [...state.items].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     },
-    byId: (state) => (id) => state.items.find(order => order.id === id)
+    byId: (state) => (id: string): Order | undefined => state.items.find(order => order.id === id)
   },
 
   actions: {
-    async fetchAll ({ force = false } = {}) {
+    async fetchAll ({ force = false }: { force?: boolean } = {}): Promise<void> {
       const user = useUserStore().currentUser
       if (!user.id || user.role !== 'fan') return
       if (this.loaded && !force) return
@@ -34,7 +36,7 @@ export const useOrdersStore = defineStore('orders', {
         this.items = response.data
         this.loaded = true
       } catch (error) {
-        this.error = error.message
+        this.error = (error as ApiError).message
       } finally {
         this.loading = false
       }
@@ -43,11 +45,11 @@ export const useOrdersStore = defineStore('orders', {
     // Called right after a successful checkout — the order we just placed
     // is already known in full, so cache it directly instead of waiting on
     // a refetch to see it show up in history.
-    add (order) {
+    add (order: Order): void {
       this.items = [order, ...this.items.filter(item => item.id !== order.id)]
     },
 
-    clearOnLogout () {
+    clearOnLogout (): void {
       this.items = []
       this.loaded = false
       this.error = null

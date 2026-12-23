@@ -2,7 +2,7 @@
 
 [English](typescript.md) | 日本語
 
-**状態：** フェーズ 1 完了（未リリース）。フェーズ 2〜4 は未着手。
+**状態：** フェーズ 1・2 完了（未リリース）。フェーズ 3・4 は未着手。
 
 ## 理由
 
@@ -39,22 +39,35 @@ API と通信するコードから型を付けることです。
   削除したもの：`ResponseWrapper` の `success`・`statusMessage`・`message`、`clearData`、
   `BaseService` の `querystring`・`getListPublic`・`getById`、依存パッケージ `qs`。
 
-**まだ検出できないもの：** *フィールド*名の変更。`line_total` を読むのはコンポーネントで、
-コンポーネントはまだ検査対象外の JavaScript なので、名前を変えても型チェックは通る。注文については
-フェーズ 2 で解消する。
+**検出できないもの：** *フィールド*名の変更。フィールドを読むのはストアとコンポーネントで、この
+フェーズでは検査対象外の JavaScript のままである。注文についてはフェーズ 2 で解消する。
 
 **効いていることの確認方法：** `api.gen.ts` を手で編集し（ルート名やレスポンスモデルを変える）、
 `npm run typecheck` を実行する。失敗しなければならない。ファイルは `git checkout` で戻す。
 
-## フェーズ 2 — 注文を端から端まで（未着手）
+## フェーズ 2 — 注文を端から端まで（完了）
 
-範囲を広げる前に、API から画面までの 1 本の経路を通す：注文サービス（完了）→ 注文ストア →
-`OrderDetailsPage`、`CheckoutPage`、`ConsoleOrdersPage` を `defineComponent` 付きの
-`<script lang="ts">` にする。Options API は維持する。
+API から画面までの 1 本の経路：注文サービス → 注文・カート・カタログの各ストア →
+`OrderDetailsPage`、`CheckoutPage`、`ConsoleOrdersPage`（`defineComponent` 付きの
+`<script lang="ts">`）。Options API は維持する。
 
-**完了条件：** `api.gen.ts` の `line_total` の名前を変えると `npm run typecheck` が失敗すること。これは
-この移行の理由となったバグ（#44）であり、残り 90 個のコンポーネントに取りかかる前に、1 個の変換に
-かかる手間もわかる。
+- `src/vue-globals.d.ts` が、アプリがすべてのコンポーネントに加えるもの（`$currentUser`、`$isStaff`、
+  `$can`、`$bus`）に型を付ける。コンソールのページが使う `consoleCompany` ミックスインも TypeScript
+  にした。
+- カートとカタログのストアは当初の計画になかった。変換していないストアの型は役に立たない。カタログの
+  商品は `never`、カートの行は `any` になり、どちらもすべての検査を黙って通るため、チェックアウトは
+  型が付いているように見えて、価格は検査されていなかった。**ページより先にストアを変換すること。**
+- 型チェックで実際のバグが見つかった。ログイン前から残っているゲストのカートの商品には行の ID が
+  ないため、削除するとバックエンドに `undefined` という行の削除を要求していた。代わりにサーバーの
+  カートを読み込むようにした。
+
+**確認済み：** `api.gen.ts` に次の変更を加えると、いずれも `npm run typecheck` が失敗する：`line_total`
+（この移行の理由となったバグ #44）、`company_total`、`pg_approval_url`、住所の `postal_code` の名前の
+変更、商品の `price` を文字列に変更、`shipped` ステータスの名前の変更。
+
+**この経路でまだ検査されないもの：** `ShippingAddressesService`、user ストア、toast ストアは
+JavaScript のまま。住所の型はチェックアウト側で宣言しているので、フィールドは検査されるが、ルートは
+検査されない。
 
 ## フェーズ 3 — 型を最新に保つ（未着手、主にバックエンドの作業）
 
@@ -77,10 +90,11 @@ API と通信するコードから型を付けることです。
 1. 残りのサービスを変換せずに `checkJs` を有効にする。strict なしで一度試したところエラーは 3 件で、
    1 件は実際のバグだった（`shippingAddresses.service.js` が、もう存在しないメソッドを呼んでいた。
    フェーズ 1 で修正済み）。
-2. 残りのサービスを `route()` に変換し、続いてストアを変換する。`auth.service` と
+2. 残りのサービスを `route()` に変換し、続いて残りのストア（user、toast、companies、tickets、
+   lotteryEntries、notifications、concerts）を変換する。`auth.service` と
    `analytics`/`notification` の utils はロジックが最も多く、最も注意が必要。
-3. コンポーネントは、金額を扱うページ（カート、商品とチケットの購入、コンソールの売上）を先に、
-   残りは触れる機会に変換する。すべてのファイルが TypeScript になったら `allowJs` を無効にする。
+3. コンポーネントは、金額を扱うページ（カート、履歴、商品とチケットの購入、コンソールの売上）を先に、
+   残りは触れる機会に変換する。ページより先に、そのページが読むストアを変換する（フェーズ 2 を参照）。すべてのファイルが TypeScript になったら `allowJs` を無効にする。
 
 どの段階で止めてもアプリは動く。価値の大部分はフェーズ 2 と 3 にある。
 
