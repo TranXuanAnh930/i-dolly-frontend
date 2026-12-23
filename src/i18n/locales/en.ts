@@ -425,6 +425,9 @@ export default {
     lotteryPendingMessage: '{tier} entry for {title} is in — awaiting the draw.',
     lotteryWonTitle: 'You won the lottery!',
     lotteryWonMessage: '{tier} for {title} — pay now to secure your ticket.',
+    lotteryWonPaidMessage: '{tier} for {title} — paid and confirmed.',
+    lotteryWonExpiredMessage: '{tier} for {title} — the payment deadline passed, so this win expired.',
+    lotteryWonCancelledMessage: '{tier} for {title} — the payment didn\'t go through, so this win was cancelled.',
     lotteryLostTitle: 'Lottery result: not selected',
     lotteryLostMessage: '{tier} entry for {title} wasn\'t drawn this time.'
   },
@@ -792,6 +795,7 @@ export default {
     wonTitle: 'Congratulations!',
     wonNote: 'You\'ve won a ticket entry for {title}. Complete your payment to secure it.',
     wonPaidNote: 'You\'ve won a ticket entry for {title} — already paid and confirmed.',
+    wonCancelledNote: 'The payment didn\'t go through, so this win was cancelled.',
     event: 'Event',
     tier: 'Tier',
     quantity: 'Quantity',
@@ -801,8 +805,8 @@ export default {
     payNow: 'Pay for ticket',
     editPreferences: 'Edit preferences',
     statusPending: 'Awaiting results',
-    statusWon: 'Won',
     statusLost: 'Not selected',
+    statusCancelled: 'Cancelled',
     statusExpired: 'Expired',
     notFound: 'We couldn\'t find that lottery entry.'
   },

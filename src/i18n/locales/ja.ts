@@ -425,6 +425,9 @@ export default {
     lotteryPendingMessage: '{title} の{tier}に応募しました — 抽選結果をお待ちください。',
     lotteryWonTitle: '抽選に当選しました!',
     lotteryWonMessage: '{title} の{tier} — お支払いを完了してチケットを確保してください。',
+    lotteryWonPaidMessage: '{title} の{tier} — お支払いが完了し、確定しています。',
+    lotteryWonExpiredMessage: '{title} の{tier} — お支払い期限を過ぎたため、この当選は無効になりました。',
+    lotteryWonCancelledMessage: '{title} の{tier} — お支払いが完了しなかったため、この当選は取り消されました。',
     lotteryLostTitle: '抽選結果: 落選',
     lotteryLostMessage: '{title} の{tier}は今回落選しました。'
   },
@@ -792,6 +795,7 @@ export default {
     wonTitle: 'おめでとうございます!',
     wonNote: '{title} のチケット当選おめでとうございます。お支払いを完了してチケットを確保してください。',
     wonPaidNote: '{title} のチケットに当選し、お支払いも完了しています。',
+    wonCancelledNote: 'お支払いが完了しなかったため、この当選は取り消されました。',
     event: 'イベント',
     tier: '種別',
     quantity: '枚数',
@@ -801,8 +805,8 @@ export default {
     payNow: 'チケットを支払う',
     editPreferences: '希望順位を編集',
     statusPending: '結果待ち',
-    statusWon: '当選',
     statusLost: '落選',
+    statusCancelled: 'キャンセル',
     statusExpired: '期限切れ',
     notFound: 'その抽選応募が見つかりませんでした。'
   },

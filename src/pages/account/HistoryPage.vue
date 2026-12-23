@@ -69,6 +69,8 @@ import type { LotteryEntry, Order, Ticket } from '@/types/api'
 import { formatDate, formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
 import { tierLabel } from '@/utils/labels'
+import { winState } from '@/utils/lotteryWin'
+import type { WinState } from '@/utils/lotteryWin'
 
 interface HistoryItem {
   id: string
@@ -99,6 +101,13 @@ const LOTTERY_OUTCOME: Record<LotteryEntry['status'], { type: HistoryItem['type'
   won: { type: 'lottery-won', text: 'lotteryWon' },
   lost: { type: 'lottery-lost', text: 'lotteryLost' },
   expired: { type: 'lottery-lost', text: 'lotteryLost' }
+}
+// What a win's message adds: only an unpaid one asks for payment.
+const WIN_MESSAGES: Record<WinState, string> = {
+  unpaid: 'history.lotteryWonMessage',
+  paid: 'history.lotteryWonPaidMessage',
+  expired: 'history.lotteryWonExpiredMessage',
+  cancelled: 'history.lotteryWonCancelledMessage'
 }
 
 export default defineComponent({
@@ -161,6 +170,7 @@ export default defineComponent({
     // store), but need an async lookup to resolve tier/concert labels —
     // resolved contexts are cached in this.lotteryContexts by created().
     lotteryItems (): HistoryItem[] {
+      const ticketsStore = useTicketsStore()
       return useLotteryEntriesStore().sorted
         .flatMap((entry): HistoryItem[] => {
           const context = this.lotteryContexts[entry.id]
@@ -174,7 +184,7 @@ export default defineComponent({
             timestamp: entry.created_at,
             to: `/history/lottery/${entry.id}`,
             titleKey: `history.${outcome.text}Title`,
-            messageKey: `history.${outcome.text}Message`,
+            messageKey: entry.status === 'won' ? WIN_MESSAGES[winState(ticketsStore.byLotteryEntryId(entry.id))] : `history.${outcome.text}Message`,
             messageParams: { tier, title }
           }]
         })
