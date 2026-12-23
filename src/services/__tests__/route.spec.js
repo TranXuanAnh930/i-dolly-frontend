@@ -23,4 +23,11 @@ describe('BaseService.route', () => {
     expect(createHttp).toHaveBeenCalledWith({ auth: false })
     expect(request).toHaveBeenCalledWith({ method: 'post', url: 'cart/add_cart', params: undefined, data: body })
   })
+
+  it('passes the axios settings of a single call', () => {
+    BaseService.route('put', '/profile/change-password', {
+      auth: true, body: { old_password: 'a', new_password: 'b' }, config: { withCredentials: true }
+    })
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ withCredentials: true, url: 'profile/change-password' }))
+  })
 })

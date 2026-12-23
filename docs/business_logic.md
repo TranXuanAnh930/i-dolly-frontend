@@ -145,7 +145,7 @@ checking the backend first.
 
 **Polling contract** (no WebSocket/SSE layer exists — this is intentionally a short-polling
 design): poll `GET /notifications/unread-count` on an interval (15–30s suggested; this app uses
-20s, see `store/notifications.js`), pausing while the tab is backgrounded
+20s, see `store/notifications.ts`), pausing while the tab is backgrounded
 (`visibilitychange`/`document.hidden`), and only fetch the heavier `GET /notifications/mine` when
 that count goes *up* — never re-fetch full notification bodies on every tick. A `429` from the
 unread-count endpoint means the client (or another tab) polled too aggressively — it's swallowed,

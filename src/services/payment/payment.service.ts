@@ -3,15 +3,11 @@ import type { ResponseWrapper } from '../util'
 import type { Payment } from '@/types/api'
 
 // Wraps /payment — only the bits a "paypal" gateway checkout needs once
-// order.service.ts's checkout() / ticket.service.js's checkout() has
+// order.service.ts's checkout() / ticket.service.ts's checkout() has
 // already returned a "pending" order/ticket (see docs/api-spec.md §6's
 // redirect + capture flow). The "mock" gateway never touches this service
 // at all — it resolves synchronously inside the checkout call itself.
 export class PaymentService extends BaseService {
-  static override get entity (): string {
-    return 'payment'
-  }
-
   // GET /payment/status/order/{id} — re-fetches the Payment row for a
   // just-created pending order so the buyer can be sent to
   // pg_approval_url (PayPal's own approval page).

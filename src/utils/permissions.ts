@@ -3,6 +3,8 @@
 // role strings; the account type (`role`) still decides fan-vs-staff things
 // like buying, and which console (manager or admin) a staff account uses.
 
+import type { CurrentUser } from '@/types/api'
+
 export const P = Object.freeze({
   consoleRead: 'console.read',
   buyerRead: 'buyer.read',
@@ -34,13 +36,7 @@ const COMPANY_ROLE_PERMISSIONS: Record<string, string[]> = {
 }
 
 /** The fields of GET /profile/me these checks read. */
-export interface AccountLike {
-  id?: string | null
-  role?: string | null
-  company_id?: string | null
-  company_role?: string | null
-  permissions?: string[] | null
-}
+export type AccountLike = Partial<Pick<CurrentUser, 'id' | 'role' | 'company_id' | 'company_role' | 'permissions'>>
 
 export type Permission = typeof P[keyof typeof P]
 

@@ -24,6 +24,11 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 - **Added — TypeScript, phase 3: types that stay current.** `npm run gen:api` reads the `openapi.json`
   the backend now commits, and CI warns when the types differ from the backend's branch. Request
   fields with a default can be left out.
+- **Added — TypeScript, phase 4, first part: everything outside the components.** All services, stores,
+  router files, mixins, plugins, i18n and helpers are strict TypeScript, and every service call is
+  checked against the backend's schema. Removed because nothing uses them any more: `BaseService`'s
+  generic `create`/`update`/`remove`/`getAllPublic`/`getByIdPublic`/`getStaffPage`, `core/assert` and
+  the `util` dependency. No behaviour change intended; 90 `.vue` files are still JavaScript.
 - **Fixed — removing a guest's cart item right after signing in**, before the server cart had loaded,
   sent a delete for a row that doesn't exist. It now loads the server's cart.
 - **Fixed — a failed address load in account settings** showed a raw JavaScript error instead of the

@@ -64,7 +64,8 @@ export class ApiError extends Error {
   readonly detail: unknown
   readonly permission: string | null
   readonly fieldErrors: Record<string, string>
-  readonly retryAfter: number | null
+  /** Seconds to wait after a 429, when known. */
+  retryAfter: number | null
   /** Set by BaseService.sendStaff when the visitor was already sent elsewhere (login, out of the console). */
   redirected = false
 

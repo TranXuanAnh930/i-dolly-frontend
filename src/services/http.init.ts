@@ -29,7 +29,7 @@ function markServerReached (response: AxiosResponse | undefined): void {
 }
 
 // The same for the few calls that use the default axios instance directly
-// (login/register/refresh in auth.service.js).
+// (login/register/refresh in auth.service.ts).
 axios.interceptors.response.use(
   response => { markServerReached(response); return response },
   (error: AxiosError | undefined) => { markServerReached(error?.response); return Promise.reject(error) }

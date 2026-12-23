@@ -2,7 +2,7 @@
 
 English | [日本語](typescript_JP.md)
 
-**Status:** phases 1 to 3 done (unreleased). Phase 4 is open.
+**Status:** phases 1 to 3 done (unreleased). Phase 4: everything but the components is done.
 
 ## Why
 
@@ -62,9 +62,6 @@ One path from the API to the screen: the order service → the orders, cart and 
 bug this migration exists for, #44), `company_total`, `pg_approval_url` or the address's
 `postal_code`; changing a product's `price` to a string; renaming the `shipped` status.
 
-**Still unchecked on this path:** `ShippingAddressesService`, the user store and the toast store are
-JavaScript. Checkout declares the address type itself, so its fields are checked but the route isn't.
-
 ## Phase 3 — keep the types current (done)
 
 CI here checks the code against the committed types, so types that no longer match the backend pass.
@@ -87,18 +84,28 @@ the types with the fix.
 
 **Limit:** a warning can be ignored. Run `scripts/check-api-types.sh main` before a release.
 
-## Phase 4 — everything else (open)
+## Phase 4 — everything else (components open)
 
-1. Turn on `checkJs` for the remaining services without converting them. Tried once, not strict: 3
-   errors, one a real bug (`shippingAddresses.service.js` called a method that no longer exists; fixed
-   in phase 1).
-2. Convert the remaining services to `route()`, then the remaining stores (user, toast, companies,
-   tickets, lottery entries, notifications, concerts). `auth.service` and the
-   `analytics`/`notification` utils carry the most logic and need the most care.
-3. Components, money pages first (cart, history, product and ticket purchase, console sales), then the
-   rest as they are touched. Convert the stores a page reads before the page (see phase 2). When every file is TypeScript, turn `allowJs` off.
+**Done: everything outside the components.** All services, stores, router files, mixins, plugins,
+i18n and `utils/` are strict TypeScript; only the unit tests stay JavaScript.
 
-Stopping after any step leaves a working app. Phases 2 and 3 carry most of the value.
+- Every service call goes through `route()`, except login, register, refresh and logout, which
+  `auth.service.ts` sends itself with the schema's types.
+- `BaseService`'s generic `create`, `update`, `remove`, `getAllPublic`, `getByIdPublic` and
+  `getStaffPage` built their URL from a string and returned `unknown`. Each entity now has its own
+  typed method, so they are gone, along with `entity`, `core/assert` (it checked those methods'
+  arguments at run time) and the `util` dependency.
+- `route-meta.d.ts` types a route's `meta`, so a misspelled permission or role in `routes.ts` fails.
+
+**Checked:** the 84 service calls recorded before and after send the same requests. Each of these edits
+to `api.gen.ts` fails `npm run typecheck`: renaming a route, a path parameter, `access_token`,
+`/profile/me`'s `permissions`, the unread `count`, a campaign's `draw_at` or a notification type, and
+adding a concert status.
+
+**Open: the components.** 90 of 93 `.vue` files are still JavaScript, so a page can still pass a wrong
+field to a typed service. Marking them all `lang="ts"` at once gives about 1,000 errors, mostly props
+and `data()` without types. Convert the money pages first (cart, history, product and ticket purchase,
+console sales), then the rest as they are touched. When every file is TypeScript, turn `allowJs` off.
 
 ## Not planned
 

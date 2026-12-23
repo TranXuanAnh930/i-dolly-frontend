@@ -465,7 +465,7 @@ export default {
       this.idempotencyKey = crypto.randomUUID()
       this.step = 3
     },
-    // Real direct-sale checkout — see ticket.service.js / POST
+    // Real direct-sale checkout — see ticket.service.ts / POST
     // /tickets/checkout. Card fields aren't sent anywhere (same mock as
     // CheckoutPage.vue) — only simulateSucc reaches the backend.
     async placeOrder () {
