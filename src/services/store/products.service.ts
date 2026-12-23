@@ -1,12 +1,7 @@
 import { BaseService } from '../base.service'
 import type { ResponseWrapper } from '../util'
-import type { FormOf, Schemas } from '@/types/api'
+import type { FormFields, Schemas } from '@/types/api'
 import { toFormData } from '@/utils/formData'
-
-// The route's own form fields. toFormData drops null and undefined ones, and the schema can only
-// describe a file as a string.
-type FormFields<P extends '/products/add_product' | '/products/add_with_detail'> =
-  { [K in keyof Omit<FormOf<P, 'post'>, 'image'>]: FormOf<P, 'post'>[K] | null } & { image?: Blob | null }
 
 // GET /products/all, GET /products/{id} — public, no auth. See
 // docs/api-spec.md §5 (Marketplace) in the E-commerce backend repo for the
@@ -19,14 +14,10 @@ type FormFields<P extends '/products/add_product' | '/products/add_with_detail'>
 // endpoints to reach for instead; not wired up here since only "fetch all"
 // was asked for.
 export class ProductsService extends BaseService {
-  static override get entity (): string {
-    return 'products'
-  }
-
-  // POST /products/add_product — a different path than the base class's
-  // `/add`, and multipart/form-data (an optional `image` file). Response is
+  // POST /products/add_product — a different path than the
+  // other entities' `/add`, and multipart/form-data (an optional `image` file). Response is
   // just {msg}, not the created product — callers should re-fetch the list.
-  static override create (fields: FormFields<'/products/add_product'>): Promise<ResponseWrapper<Schemas['MessageResponse']>> {
+  static create (fields: FormFields<'/products/add_product'>): Promise<ResponseWrapper<Schemas['MessageResponse']>> {
     return this.call(() => this.route('post', '/products/add_product', { auth: true, body: toFormData(fields) }))
   }
 
@@ -61,7 +52,7 @@ export class ProductsService extends BaseService {
   }
 
   // GET /products/manager-products-page — manager/admin only (see
-  // BaseService.getStaffPage). One bundled response for
+  // BaseService.sendStaff). One bundled response for
   // ConsoleProductsPage's table: plain product rows only, no album_details.
   // A manager always gets their own company's products plus any ownerless
   // merch (the backend's "ownerless = manageable by anyone" rule), so
@@ -73,7 +64,7 @@ export class ProductsService extends BaseService {
   }
 
   // GET /products/manager-product-form-page — manager/admin only (see
-  // BaseService.getStaffPage). One bundled response for
+  // BaseService.sendStaff). One bundled response for
   // ConsoleProductFormPage: products (for the isEditing lookup) and the
   // idol/group owner pickers, scoped like getManagerProductsPage, plus
   // categories and colors (unscoped reference data). companyId is
@@ -104,5 +95,10 @@ export class ProductsService extends BaseService {
   // deactivated product — that's why removal is a deactivate, not a delete.
   static getSalesHistory (id: string, { page = 1, limit = 10 }: { page?: number, limit?: number } = {}): Promise<ResponseWrapper<Schemas['ProductSalesPageRead']>> {
     return this.call(() => this.route('get', '/products/{id}/sales', { auth: true, path: { id }, query: { page, limit } }))
+  }
+
+  // PUT /products/update/{id} — manager/admin, the base product fields only.
+  static update (id: string, fields: Schemas['ProductCreate']): Promise<ResponseWrapper<Schemas['MessageResponse']>> {
+    return this.call(() => this.route('put', '/products/update/{id}', { auth: true, path: { id }, body: fields }))
   }
 }

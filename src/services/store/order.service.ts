@@ -10,10 +10,6 @@ import type { BodyOf, ManagerOrdersPage, Order } from '@/types/api'
 // so callers must branch on `order.status`, not on the HTTP status, to know
 // whether the payment actually went through.
 export class OrderService extends BaseService {
-  static override get entity (): string {
-    return 'order'
-  }
-
   static checkout (data: BodyOf<'/order/checkout', 'post'>): Promise<ResponseWrapper<Order>> {
     return this.call(() => this.route('post', '/order/checkout', { auth: true, body: data }))
   }

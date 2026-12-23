@@ -132,11 +132,10 @@ make docker-build docker-run VITE_API_URL=https://i-dolly-backend.onrender.com P
 src/
 ├── assets/            Fonts, images and other static media
 ├── components/        Shared UI — cards, form primitives (Ui*), icons/, progress-loaders/
-├── core/              Small internal utilities (e.g. assertion helpers)
-├── data/              Static lookup data (e.g. statusMeta.js for StatusBadge)
+├── data/              Static lookup data (e.g. statusMeta.ts for StatusBadge)
 ├── i18n/              vue-i18n setup and locale files (en, ja)
 ├── layout/            App shell — index.vue (AppLayout), Header.vue, Footer.vue
-├── mixins/            Global mixins (currentUser.js → this.$currentUser)
+├── mixins/            Global mixins (currentUser.ts → this.$currentUser)
 ├── pages/             Route-level page components, grouped into feature-area subfolders:
 │                      auth/, events/, members/, store/, payment/, account/, static/, plus
 │                      manager/ and admin/ for staff-only CRUD
@@ -149,7 +148,7 @@ src/
 ├── types/             API types generated from the backend's OpenAPI schema, and their names
 ├── utils/             Stateless helper functions (format, tax, notification, palette, ...)
 ├── env.ts             Runtime environment config (API URL, domain title)
-└── main.js            App entry point
+└── main.ts            App entry point
 ```
 
 Docker-related files and the [`Makefile`](Makefile) live at the repo root: [`Dockerfile`](Dockerfile) (multi-stage build),
@@ -190,21 +189,21 @@ API calls are grouped into one class per resource in `src/services/`, all extend
 ticket), `members/` (idols, groups, idolColors, companies), `store/` (products, albumDetails,
 cart, order), `payment/` (payment), `account/` (notification, shippingAddresses) — with
 `base.service.ts`, `http.init.ts` and `util.ts` staying top-level as shared plumbing. `http.init.ts`
-sets up the shared Axios instance; `auth.service.js` handles login/refresh; `util.ts` provides the
+sets up the shared Axios instance; `auth.service.ts` handles login/refresh; `util.ts` provides the
 `ResponseWrapper` every call resolves to, and `apiError.ts` the `ApiError` every failure becomes.
 
 ### Store
 
 Pinia stores under `src/store/` follow the same subfolder split: `auth/` (auth, user), `events/`
 (concerts, lotteryEntries, tickets), `members/` (idols, companies), `store/` (catalog, cart,
-orders), `account/` (notifications) — with `pinia.js`, `toast.js` and `dom.js` staying top-level as
+orders), `account/` (notifications) — with `pinia.ts`, `toast.ts` and `dom.ts` staying top-level as
 cross-cutting infra used app-wide.
 
 ### Router
 
-- `routes.js` declares all routes — fan-facing, plus the console's `/console/*` gated by
+- `routes.ts` declares all routes — fan-facing, plus the console's `/console/*` gated by
   `meta.roles: ['manager', 'admin']` and each page's `meta.permission`.
-- `middlewares.js` handles current-user initialization (session restore on load), route access
+- `middlewares.ts` handles current-user initialization (session restore on load), route access
   checks (`meta.isAuth`/`meta.roles`/`meta.permission`/`meta.ownCompany`) and page title updates.
 
 ## License

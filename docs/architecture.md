@@ -11,14 +11,14 @@ repo's docs (or the running API itself) are the source of truth, not this one.
 
 ## 1. Tech stack
 
-- **TypeScript** (`~5.6`), being adopted in phases (`docs/plans/typescript.md`). The service
-  layer's plumbing, the typed services (order, cart, payment, products, analytics), the pure
-  helpers in `utils/`, and the order path (the orders, cart and catalog stores, `OrderDetailsPage`,
-  `CheckoutPage`, `ConsoleOrdersPage`) are strict TypeScript; everything else is still JavaScript,
-  allowed but not checked (`allowJs`, no `checkJs`). API shapes come from the backend's OpenAPI
-  schema: `src/types/api.gen.ts` is generated from the backend's `openapi.json` (`npm run gen:api`)
-  and never edited, and `src/types/api.ts` names the types code uses. `src/vue-globals.d.ts` types what the app
-  adds to every component. `npm run typecheck` runs `vue-tsc`.
+- **TypeScript** (`~5.6`), being adopted in phases (`docs/plans/typescript.md`). Everything outside the
+  components (services, stores, router, mixins, plugins, i18n, `utils/`) is strict TypeScript, and so
+  are `OrderDetailsPage`, `CheckoutPage` and `ConsoleOrdersPage`. The other `.vue` files are still
+  JavaScript, allowed but not checked (`allowJs`, no `checkJs`), and so are the unit tests. API shapes
+  come from the backend's OpenAPI schema: `src/types/api.gen.ts` is generated from the backend's
+  `openapi.json` (`npm run gen:api`) and never edited, and `src/types/api.ts` names the types code uses.
+  `src/vue-globals.d.ts` types what the app adds to every component, `src/router/route-meta.d.ts` what
+  a route's `meta` may hold. `npm run typecheck` runs `vue-tsc`.
 - **Vue 3** (`^3.4.21`), **Options API** throughout — no `<script setup>`/Composition API in this
   codebase, stay consistent with that.
 - **Vite** (`^5.1.6`) — dev server, build, and preview all go through it (`npm run dev` / `build` /
@@ -45,7 +45,7 @@ repo's docs (or the running API itself) are the source of truth, not this one.
 
 ```
 src/
-  pages/              one file per route (see routes.js), grouped into feature-area subfolders:
+  pages/              one file per route (see routes.ts), grouped into feature-area subfolders:
                        auth/ (login/register/password reset), events/ (browse + ticket/lottery
                        purchase), members/ (idols/groups), store/ (catalog/cart/checkout),
                        payment/ (PayPal return/cancel landing pages), account/ (history,
@@ -57,28 +57,27 @@ src/
   components/          shared UI — cards, form primitives (Ui*), icons/, progress-loaders/,
                        analytics/ (the event analytics charts, see §3)
   store/               Pinia stores, one per domain concern — see §4
-  services/            one *.service.(js|ts) per backend router, all extending BaseService — see §5
-  router/              routes.js (route table), middlewares.js (guards), index.js (router instance)
-  i18n/                index.js (i18n instance) + locales/en.js + locales/ja.js — see §6
+  services/            one *.service.ts per backend router, all extending BaseService — see §5
+  router/              routes.ts (route table), middlewares.ts (guards), index.ts (router instance)
+  i18n/                index.ts (i18n instance) + locales/en.ts + locales/ja.ts — see §6
   scss/                _variables.scss, _fonts.scss, _mixins.scss, _medias.scss, _global.scss,
                        style.scss (entry point) — see §7
   utils/               pure helper functions (format, media, notification, palette, tax,
                        permissions, ...)
-  mixins/              currentUser.js ($currentUser, $isStaff, $can(permission)) + index.js
+  mixins/              currentUser.ts ($currentUser, $isStaff, $can(permission)) + index.ts
                        (registration); consoleCompany.ts (a console page's working company,
                        see §3) is imported by the pages that use it
-  data/                static lookup data (e.g. statusMeta.js for StatusBadge)
-  core/                small internal helpers (assert/, index.js)
+  data/                static lookup data (e.g. statusMeta.ts for StatusBadge)
   plugins/              registerPlugins(app) — currently just globalEventBus (mitt)
   types/               api.gen.ts (generated from the backend's OpenAPI schema) + api.ts (names)
   env.ts               the one place env vars are read — see §8
-  main.js              app bootstrap: createApp → use(pinia/router/i18n) → registerMixins/Plugins
+  main.ts              app bootstrap: createApp → use(pinia/router/i18n) → registerMixins/Plugins
                        → mount
 ```
 
 ## 3. Routing (`src/router/`)
 
-**`routes.js`** — one array of route objects. Conventions, confirmed consistent across every
+**`routes.ts`** — one array of route objects. Conventions, confirmed consistent across every
 route:
 - `name` is kebab-case and mirrors the path segments (`/console/companies/:id/edit` →
   `console-companies-edit`, `/console/products/:id/sales` → `console-products-sales`). The one
@@ -108,15 +107,15 @@ route:
   empty console). Inside a page, actions render from `$can(...)` the same way (a viewer sees no
   Add/Edit/Deactivate, no Ship, no draw button), and the header's console menu shows each link
   for the permission its page needs. `console-team` (`members.manage`, owners) is the team page:
-  members and invitations through `services/members/team.service.js`; `console-activity`
+  members and invitations through `services/members/team.service.ts`; `console-activity`
   (`audit.read`) its audit log. The platform pages: `console-companies` (with
   `console-company-invitations`), `console-users` and `console-audit`, through
-  `services/admin/admin.service.js` (the backend's `/admin/*`). Two shared components serve the
+  `services/admin/admin.service.ts` (the backend's `/admin/*`). Two shared components serve the
   team and the platform pages: `InvitationsPanel` (given an `api` of list/invite/resend/revoke)
   and `AuditLogTable` (given `fetchPage`, plus `companies` for the admin's company column and
   filter; `utils/audit.ts` formats actors and changes).
 - **The working company.** A manager always works on their own company; an admin picks one with
-  `ConsoleCompanyPicker`, kept in `store/console.js` for the tab's session (it survives moving
+  `ConsoleCompanyPicker`, kept in `store/console.ts` for the tab's session (it survives moving
   between pages and a reload, and is cleared on logout). Pages read it through the
   `consoleCompany` mixin: `companyId` (the manager's own, or the admin's pick, `''` until picked)
   and `ofCompany(rows)` (an admin gets every company's rows from the server, so this narrows them;
@@ -132,7 +131,7 @@ route:
   `services/analytics/analytics.service.ts`: five headline tiles, tickets or revenue per Japan day
   by sale method (`components/analytics/DailySalesChart.vue`, a stacked bar per day in plain SVG,
   with a hover/focus tooltip and a table view), and the lottery funnel
-  (`components/analytics/LotteryFunnel.vue`). `utils/analytics.js` shapes the response: days stay
+  (`components/analytics/LotteryFunnel.vue`). `utils/analytics.ts` shapes the response: days stay
   `YYYY-MM-DD` strings (a `Date` would shift them by the browser's time zone), and the days
   without sales between the first and the last are filled with zeros. No chart library: the two
   series' colours (blue, orange) and the funnel's three blues were checked for colour-blind
@@ -149,7 +148,7 @@ route:
   `redirect:` on the route, specifically so it runs after `initCurrentUserStateMiddleware` and can
   rely on `currentUser.role` actually being populated, including right after a hard reload.
 
-**`middlewares.js`** — four guards, registered in `router/index.js` in this exact order (confirmed
+**`middlewares.ts`** — four guards, registered in `router/index.ts` in this exact order (confirmed
 exhaustive, nothing else registered):
 ```js
 router.beforeEach(initCurrentUserStateMiddleware)   // restores a session from the refresh cookie
@@ -165,9 +164,9 @@ hanging forever. See §5 for why this only matters when the frontend and backend
 
 Stores are grouped into the same feature-area subfolders as `pages/` (§2) — `auth/` (auth, user),
 `events/` (concerts, lotteryEntries, tickets), `members/` (idols, companies), `store/` (catalog,
-cart, orders), `account/` (notifications) — with `pinia.js`, `toast.js`, `dom.js` and `console.js`
+cart, orders), `account/` (notifications) — with `pinia.ts`, `toast.ts`, `dom.ts` and `console.ts`
 (an admin's working company in the console, §3) staying at the top level as cross-cutting infra used everywhere, not owned by any one feature. A store's module is
-chosen by the backend resource it wraps (e.g. `tickets.js` → `events/`, since a ticket is bought
+chosen by the backend resource it wraps (e.g. `tickets.ts` → `events/`, since a ticket is bought
 either direct-sale or via lottery), not by which page happens to render it — most stores are
 consumed from several different page modules regardless of where the store itself lives.
 
@@ -192,7 +191,7 @@ actions: {
   on logout so the next person on the device (or a guest) never sees a stale fan's data. Stores
   holding only public/catalog data (catalog, idols, concerts, companies) have no `clearOnLogout` —
   there's nothing fan-specific to clear.
-- **In-flight de-dupe**: `concerts.js`, `lotteryEntries.js`, and `notifications.js` additionally
+- **In-flight de-dupe**: `concerts.ts`, `lotteryEntries.ts`, and `notifications.ts` additionally
   track a **module-level** (not reactive-state) `let fetchAllPromise = null` so that two callers
   firing `fetchAll()` in the same tick (e.g. `Header.vue`'s `created()` plus whichever page also
   calls it) share one in-flight request instead of each firing its own. Module-level rather than
@@ -202,62 +201,55 @@ actions: {
   pattern to any *new* store where multiple independent call sites might race on first load.
 
 **Deviations from the fetchAll/loaded pattern** (all confirmed intentional, not oversights):
-- `notifications.js` — no `loaded` flag; it's poll-driven, not fetch-once. Owns its own polling
+- `notifications.ts` — no `loaded` flag; it's poll-driven, not fetch-once. Owns its own polling
   loop (`startPolling`/`stopPolling`, 20s interval, pauses on `visibilitychange`) — see
   `business_logic.md` §6 for the actual polling contract this implements.
 - `cart.ts` — no `loaded`; always considered ready, either localStorage-backed (guest/non-fan) or
   server-backed (fan), gated by an `isServerBacked` getter. `clearOnLogout` empties it rather than
   restoring a pre-login guest cart.
-- `user.js` — no fetchAll/loaded pattern at all: a single `getCurrent()` action plus
+- `user.ts` — no fetchAll/loaded pattern at all: a single `getCurrent()` action plus
   `setCurrentUser()`. This store's `currentUser.id` is the "am I logged in" source of truth every
   other store's actions gate on (`if (!user.id || user.role !== 'fan') return`). `currentUser`
   mirrors `GET /profile/me`, including `company` and `permissions`; getters `permissions` and
   `isStaff` (account type). `permissionsOf()` derives the list from `role`/`company_role` when a
   backend older than the permissions contract sends none, so a manager isn't locked out.
-- `auth.js` — trivial, just `{ accessTokenExpDate }` for `AuthService`'s expiry check.
-- `dom.js` — viewport-width tracker (`windowWidth` + `isExtraSmall/isSmall/isTablet/isDesktop`
+- `auth.ts` — `accessTokenExpDate` for `AuthService`'s expiry check, and `sessionRestore`: why a stored
+  session couldn't be loaded yet, and when to retry.
+- `dom.ts` — viewport-width tracker (`windowWidth` + `isExtraSmall/isSmall/isTablet/isDesktop`
   getters), driven by a resize listener in `layout/index.vue`.
-- `toast.js` — a plain queue (`toastsList`), not a fetch-backed store at all.
+- `toast.ts` — a plain queue (`toastsList`), not a fetch-backed store at all.
 
 ## 5. Service layer (`src/services/`)
 
 Services are grouped into the same feature-area subfolders as `pages/`/`store/` (§2/§4) — e.g.
-`concerts.service.js`/`ticketTypes.service.js`/`ticket.service.js` under `events/`,
-`idols.service.js`/`companies.service.js` under `members/` — with `base.service.ts`, `http.init.ts`
+`concerts.service.ts`/`ticketTypes.service.ts`/`ticket.service.ts` under `events/`,
+`idols.service.ts`/`companies.service.ts` under `members/` — with `base.service.ts`, `http.init.ts`
 and `util.ts` staying at the top level (shared plumbing every service imports, regardless of its
 own module). Every moved file imports these three via `'../base.service'`/`'../http.init'`/
-`'../util'`; cross-module references (e.g. `auth.service.js` reaching `store/auth/user.js`) go
+`'../util'`; cross-module references (e.g. `auth.service.ts` reaching `store/auth/user.ts`) go
 through the `@/` absolute alias instead of a relative path, so they don't break if either side
 moves again.
 
 Every service extends `BaseService` (`base.service.ts`), which provides:
-- `static get entity()` — the REST resource name, e.g. `'concerts'`.
 - `request({ auth: true|false })` — returns a fresh axios instance (`createHttp`,
   `http.init.ts`). `auth: true` attaches an interceptor that sets the bearer header and, if the
   access token is expired, refreshes it first — see §8 for the full token lifecycle.
 - `call(send)` — sends one request and resolves to a `ResponseWrapper<T>` (`services/util.ts`:
-  `.data` and `.status`); any failure is thrown as an `ApiError` (`services/apiError.ts`). A typed
-  service declares `T` (e.g. `OrderService.fetchAll(): Promise<ResponseWrapper<Order[]>>`).
-  `responseWrapper(response, data)` is the same wrapper for a reshaped body.
-- `route(method, path, options)` — how a `.ts` service sends a request:
+  `.data` and `.status`); any failure is thrown as an `ApiError` (`services/apiError.ts`). A
+  service method declares `T` (e.g. `OrderService.fetchAll(): Promise<ResponseWrapper<Order[]>>`).
+- `route(method, path, options)` — how a service sends a request:
   `this.call(() => this.route('patch', '/order/{order_id}/ship', { auth: true, path: { order_id } }))`.
   The path is a key of the generated schema, and decides the response type and the path params, query
   and body the call must pass. After `gen:api`, a renamed route or a changed response model fails the
-  type check in the service.
-- Generic inherited methods: `getAllPublic()` (`GET {entity}/all`, 404→`[]`),
-  `getByIdPublic(id)` (`GET {entity}/{id}`), and the auth-required `create`/`update`/`remove`.
-- `getStaffPage(page, params)` — `GET {entity}/{page}` for the manager/admin settings-page
-  bundles (`manager-idols-page`, `manager-events-page`, ...). Sends the bearer token, and on
-  `401` refreshes once and retries (then drops the session and goes to login), on `403` reloads
-  the current user and leaves the staff area (but not for `other_company`: another company's or
+  type check in the service. `options.config` takes the axios settings a single call may change (`timeout`, `withCredentials`).
+- `sendStaff(send)` — `call` for a manager/admin-only route, including the settings-page bundles
+  (`manager-idols-page`, `manager-events-page`, ...). On `401` it refreshes once and retries (then
+  drops the session and goes to login), on `403` reloads the current user and leaves the staff area (but not for `other_company`: another company's or
   the platform's record, refused with a permission the account does hold, so there's nothing to
   reload and the page shows "This belongs to another company"), and on `429` waits the seconds the `detail` names
   (capped at 60) before one retry. An error that already redirected carries `redirected: true`,
   so pages skip showing it.
-- **404-as-empty-list convention**: any list endpoint that 404s on an empty result (rather than
-  returning `[]`) has its own try/catch translating that specific 404 into
-  `this.responseWrapper(error.response, [])` — see `lottery.service.js`'s `getMyEntries`,
-  `notification.service.js`'s `getMine`, etc. for the pattern to copy in a new service method.
+- An empty list is `200 []`, never a 404, so a list method needs no special case.
 - **"Page-shaped" bundled endpoints**: rather than a page firing several requests for
   concert+venue+ticket_types+lineup+campaigns separately, the backend bundles all of it into one
   response the frontend just destructures (`ConcertsService.getDetailPublic(id)` →
@@ -269,17 +261,15 @@ Every service extends `BaseService` (`base.service.ts`), which provides:
   an existing bundled endpoint (or ask whether one should be added) before reaching for several
   parallel service calls** — this is a deliberate, established convention, not just an
   optimization.
-- **Confirmed deviations** (intentional, not bugs): `auth.service.js` isn't a `BaseService`
+- **Confirmed deviations** (intentional, not bugs): `auth.service.ts` isn't a `BaseService`
   subclass at all (unauthenticated calls use raw `axios` directly, since login/register/refresh
-  can't attach a bearer token that doesn't exist yet); `cart.service.ts` uses its own
-  `add_cart`/`see_cart`/`delete_cart` action-verb routes instead of the generic
-  create/getAllPublic/remove; `ticketTypes.service.js` has no bulk `/all` route (a ticket type is
-  always scoped to one concert, fetched via `getByConcertPublic`); `shippingAddresses.service.js`
-  uses `/fetch` rather than `/all`.
+  can't attach a bearer token that doesn't exist yet). Some routes don't follow the usual
+  `/all`, `/add`, `/update/{id}`, `/delete/{id}`: the cart has `add_cart`/`see_cart`/`delete_cart`,
+  ticket types are listed per concert (`getByConcertPublic`), and addresses are at `/fetch`.
 
 ## 6. i18n (`src/i18n/`)
 
-- Exactly two locales: `en.js` and `ja.js` (kept in lockstep — same key structure, verbatim). No
+- Exactly two locales: `en.ts` and `ja.ts` (kept in lockstep — same key structure, verbatim). No
   third locale exists.
 - `createI18n({ legacy: true, locale, fallbackLocale: 'en', messages: { en, ja } })`.
 - Active locale persists to `localStorage['i-dolly-locale']` (exported as `LOCALE_STORAGE_KEY`),
@@ -336,7 +326,7 @@ Every service extends `BaseService` (`base.service.ts`), which provides:
 ## 8. Auth flow
 
 - **Access token**: a short-lived JWT held only in an in-memory module variable
-  (`auth.service.js`'s `BEARER`) — never persisted, so it's gone on every full page reload by
+  (`auth.service.ts`'s `BEARER`) — never persisted, so it's gone on every full page reload by
   design.
 - **Refresh token**: an opaque token delivered as an `httponly` cookie by the backend
   (`POST /account/login` / `POST /account/refresh`), `Secure` + `SameSite=None` — `None` (not

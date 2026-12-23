@@ -1,13 +1,11 @@
 import type { AxiosError, AxiosInstance, AxiosResponse } from 'axios'
-import { assert } from '@/core'
-import type { Method, ResponseOf, RouteOptions, RouteWith } from '@/types/api'
+import type { Method, RequestConfig, ResponseOf, RouteOptions, RouteWith } from '@/types/api'
 
 import { createHttp } from './http.init'
 import type { HttpOptions } from './http.init'
 import { ResponseWrapper } from './util'
 import { toApiError } from './apiError'
 
-type Id = string | number
 type Params = Record<string, unknown>
 /** Builds a fresh request each call, so a retry picks up a refreshed bearer. */
 type Send<T> = () => Promise<AxiosResponse<T>>
@@ -87,21 +85,8 @@ function _fillPath (route: string, params: Record<string, string> = {}): string 
 }
 
 export class BaseService {
-  static get entity (): string {
-    throw new Error('entity getter not defined')
-  }
-  /**
-   * ------------------------------
-   * @HELPERS
-   * ------------------------------
-   */
-
   static request (options: HttpOptions = { auth: false }): AxiosInstance {
     return createHttp(options)
-  }
-
-  static responseWrapper<T> (response: AxiosResponse, data: T): ResponseWrapper<T> {
-    return new ResponseWrapper(response, data)
   }
 
   /** Sends one request and wraps its body; any failure becomes an ApiError. */
@@ -123,10 +108,11 @@ export class BaseService {
   static route<M extends Method, P extends RouteWith<M>> (
     method: M, route: P, options: RouteOptions<P, M>
   ): Promise<AxiosResponse<ResponseOf<P, M>>> {
-    const { auth = false, path, query, body } = options as {
-      auth?: boolean, path?: Record<string, string>, query?: Params, body?: unknown
+    const { auth = false, path, query, body, config } = options as {
+      auth?: boolean, path?: Record<string, string>, query?: Params, body?: unknown, config?: RequestConfig
     }
     return this.request({ auth }).request<ResponseOf<P, M>>({
+      ...config,
       method,
       url: _fillPath(route, path),
       params: query,
@@ -135,49 +121,12 @@ export class BaseService {
   }
 
   /**
-   * ------------------------------
-   * @API_CALLS_PUBLIC
-   * ------------------------------
-   */
-
-  /**
-   * GET {entity}/all — this backend's "list everything" convention (see
-   * docs/api-spec.md in the E-commerce backend repo): unpaginated, no auth.
-   * An empty collection is 200 [] (§0: empty is never an error — a 404
-   * always means a specific resource is missing).
-   */
-  static async getAllPublic (): Promise<ResponseWrapper<unknown>> {
-    return this.call(() => this.request().get(`${this.entity}/all`))
-  }
-
-  static async getByIdPublic (id: Id): Promise<ResponseWrapper<unknown>> {
-    assert.id(id, { required: true })
-
-    return this.call(() => this.request().get(`${this.entity}/${id}`))
-  }
-
-  /**
-   * ------------------------------
-   * @API_CALLS_PRIVATE
-   * ------------------------------
-   */
-
-  /**
-   * GET {entity}/{page} — the manager/admin settings-page bundles
-   * (manager-idols-page, manager-events-page, ...). Manager/admin only and
-   * company-scoped server-side: a manager always gets their own company's
-   * rows, an admin every company's. 401/403/429 are handled by
-   * _sendStaffRequest above; the thrown error carries `redirected` when
-   * the visitor has already been sent elsewhere.
-   */
-  static getStaffPage<T = unknown> (page: string, params: Params = {}): Promise<ResponseWrapper<T>> {
-    return this.sendStaff(() => this.request({ auth: true }).get<T>(`${this.entity}/${page}`, { params }))
-  }
-
-  /**
-   * Any other manager/admin-only call, with the same 401/403/429 recovery
-   * as getStaffPage. `send` builds the request (fresh each call, so a
-   * retry picks up a refreshed bearer).
+   * `call` for a manager/admin-only route. The server scopes it: a manager
+   * always gets their own company's rows, an admin every company's.
+   * 401/403/429 are handled by _sendStaffRequest above; the thrown error
+   * carries `redirected` when the visitor has already been sent elsewhere.
+   * `send` builds the request (fresh each call, so a retry picks up a
+   * refreshed bearer).
    */
   static async sendStaff<T> (send: Send<T>): Promise<ResponseWrapper<T>> {
     try {
@@ -188,29 +137,5 @@ export class BaseService {
       apiError.redirected = Boolean((error as StaffError | null)?.redirected)
       throw apiError
     }
-  }
-
-  /**
-   * POST {entity}/add — the manager/admin write convention shared by
-   * idols, groups, concerts, venues, ticket_types and management_companies
-   * (see docs/api-spec.md in the E-commerce backend repo). `data` may be a
-   * plain object (sent as JSON) or a FormData instance (for the two
-   * entities — idols, products — whose /add endpoint is multipart).
-   */
-  static async create (data: Params | FormData = {}): Promise<ResponseWrapper<unknown>> {
-    return this.call(() => this.request({ auth: true }).post(`${this.entity}/add`, data))
-  }
-
-  static async update (id: Id, data: Params = {}): Promise<ResponseWrapper<unknown>> {
-    assert.id(id, { required: true })
-    assert.object(data, { required: true })
-
-    return this.call(() => this.request({ auth: true }).put(`${this.entity}/update/${id}`, data))
-  }
-
-  static async remove (id: Id): Promise<ResponseWrapper<unknown>> {
-    assert.id(id, { required: true })
-
-    return this.call(() => this.request({ auth: true }).delete(`${this.entity}/delete/${id}`))
   }
 }
