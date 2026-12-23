@@ -7,7 +7,7 @@ function stored () {
 }
 
 // The company an admin works on in the console (staff work on their own;
-// see mixins/consoleCompany.js). Kept for the tab's session, so it survives
+// see mixins/consoleCompany.ts). Kept for the tab's session, so it survives
 // moving between console pages and a reload.
 export const useConsoleStore = defineStore('console', {
   state: () => ({

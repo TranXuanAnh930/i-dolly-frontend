@@ -2,7 +2,7 @@
 
 English | [日本語](typescript_JP.md)
 
-**Status:** phase 1 done (unreleased). Phases 2 to 4 are open.
+**Status:** phases 1 and 2 done (unreleased). Phases 3 and 4 are open.
 
 ## Why
 
@@ -38,20 +38,32 @@ its own, and JavaScript keeps working alongside TypeScript throughout.
   them: `ResponseWrapper`'s `success`, `statusMessage` and `message`; `clearData`; `BaseService`'s
   `querystring`, `getListPublic` and `getById`; the `qs` dependency.
 
-**What it does not catch yet:** a renamed *field*. `line_total` is read by a component, and components
-are still unchecked JavaScript, so renaming it passes the type check. Phase 2 closes that for orders.
+**What it does not catch:** a renamed *field*. Fields are read by stores and components, which this
+phase leaves as unchecked JavaScript. Phase 2 closes that for orders.
 
 **How to check it still works:** edit `api.gen.ts` by hand (rename a route, change a route's response
 model) and run `npm run typecheck`; it must fail. Restore the file with `git checkout`.
 
-## Phase 2 — orders, end to end (open)
+## Phase 2 — orders, end to end (done)
 
-One path from the API to the screen before widening: the order service (done) → the orders store →
+One path from the API to the screen: the order service → the orders, cart and catalog stores →
 `OrderDetailsPage`, `CheckoutPage` and `ConsoleOrdersPage` as `<script lang="ts">` with
 `defineComponent`. The Options API stays.
 
-**Done when** renaming `line_total` in `api.gen.ts` fails `npm run typecheck`. This is the bug the
-migration exists for (#44), and it shows what a component costs to convert before doing 90 more.
+- `src/vue-globals.d.ts` types what the app adds to every component (`$currentUser`, `$isStaff`,
+  `$can`, `$bus`). The `consoleCompany` mixin is TypeScript too, since the console page uses it.
+- The cart and catalog stores were not in the first plan. An unconverted store has no useful types:
+  the catalog's products came out as `never` and the cart's lines as `any`, and both pass every check
+  silently, so checkout looked typed while its prices weren't. **Convert a page's stores first.**
+- The check found a real bug: a guest's cart item left from before sign-in has no row id, so removing
+  it asked the backend to delete the cart row `undefined`. The cart now loads the server's cart instead.
+
+**Checked:** each of these edits to `api.gen.ts` fails `npm run typecheck`: renaming `line_total` (the
+bug this migration exists for, #44), `company_total`, `pg_approval_url` or the address's
+`postal_code`; changing a product's `price` to a string; renaming the `shipped` status.
+
+**Still unchecked on this path:** `ShippingAddressesService`, the user store and the toast store are
+JavaScript. Checkout declares the address type itself, so its fields are checked but the route isn't.
 
 ## Phase 3 — keep the types current (open; mostly backend work)
 
@@ -73,10 +85,11 @@ This can run before or alongside phase 2; neither blocks the other.
 1. Turn on `checkJs` for the remaining services without converting them. Tried once, not strict: 3
    errors, one a real bug (`shippingAddresses.service.js` called a method that no longer exists; fixed
    in phase 1).
-2. Convert the remaining services to `route()`, then the stores. `auth.service` and the
+2. Convert the remaining services to `route()`, then the remaining stores (user, toast, companies,
+   tickets, lottery entries, notifications, concerts). `auth.service` and the
    `analytics`/`notification` utils carry the most logic and need the most care.
-3. Components, money pages first (cart, product and ticket purchase, console sales), then the rest as
-   they are touched. When every file is TypeScript, turn `allowJs` off.
+3. Components, money pages first (cart, history, product and ticket purchase, console sales), then the
+   rest as they are touched. Convert the stores a page reads before the page (see phase 2). When every file is TypeScript, turn `allowJs` off.
 
 Stopping after any step leaves a working app. Phases 2 and 3 carry most of the value.
 

@@ -67,20 +67,26 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { format, parseISO } from 'date-fns'
+import { defineComponent } from 'vue'
 
 import ConsoleCompanyPicker from '@/components/ConsoleCompanyPicker.vue'
 import UiRowActions from '@/components/UiRowActions.vue'
 import consoleCompany from '@/mixins/consoleCompany'
+import type { ApiError } from '@/services/apiError'
 import { OrderService } from '@/services/store/order.service'
 import { useToastStore } from '@/store/toast'
+import type { ManagerOrdersPage, Order } from '@/types/api'
 import { hasNextPage, totalPagesFrom } from '@/utils/pagination'
 
-const PAGE_SIZE = 10
-const SHIPPABLE_STATUSES = ['pending', 'processing']
+type ManagerOrder = ManagerOrdersPage['data'][number]
+type ShippingStatus = Order['shippingstatus']['status']
 
-export default {
+const PAGE_SIZE = 10
+const SHIPPABLE_STATUSES: ShippingStatus[] = ['pending', 'processing']
+
+export default defineComponent({
   name: 'ConsoleOrdersPage',
 
   components: { ConsoleCompanyPicker, UiRowActions },
@@ -89,25 +95,25 @@ export default {
 
   data () {
     return {
-      orders: [],
+      orders: [] as ManagerOrder[],
       // Total matching rows across all pages, from the response's count; null
       // when the backend didn't send one (see utils/pagination.ts).
-      total: null,
+      total: null as number | null,
       page: 1,
       limit: PAGE_SIZE,
       loading: false,
       // The order.id currently mid-ship — disables just that row's button
       // rather than every row's, and doubles as a double-click guard.
-      shippingId: null,
+      shippingId: null as string | null,
       error: ''
     }
   },
 
   computed: {
-    totalPages () {
+    totalPages (): number | null {
       return totalPagesFrom(this.total, this.limit)
     },
-    hasNextPage () {
+    hasNextPage (): boolean {
       return hasNextPage({ page: this.page, limit: this.limit, rowCount: this.orders.length, totalPages: this.totalPages })
     }
   },
@@ -124,7 +130,7 @@ export default {
   },
 
   methods: {
-    async fetchPage () {
+    async fetchPage (): Promise<void> {
       this.loading = true
       this.error = ''
       try {
@@ -139,24 +145,24 @@ export default {
           return
         }
       } catch (error) {
-        this.error = error.message
+        this.error = (error as ApiError).message
       } finally {
         this.loading = false
       }
     },
-    goToPage (page) {
+    goToPage (page: number) {
       if (page < 1) return
       this.page = page
       this.fetchPage()
     },
-    formatDate (iso) {
+    formatDate (iso: string | null | undefined): string {
       return iso ? format(parseISO(iso), 'MMM d, yyyy · h:mm a') : '—'
     },
-    statusLabel (status) {
+    statusLabel (status: ManagerOrder['status']): string {
       const key = 'status' + status.charAt(0).toUpperCase() + status.slice(1)
       return this.$t(`managerOrders.${key}`)
     },
-    shippingStatusLabel (status) {
+    shippingStatusLabel (status: ShippingStatus): string {
       const key = 'shipping' + status.charAt(0).toUpperCase() + status.slice(1)
       return this.$t(`managerOrders.${key}`)
     },
@@ -167,11 +173,11 @@ export default {
     // would offer Ship on an unpaid/abandoned checkout — the backend refuses
     // those (400 order_not_paid). A 403 or a stale-row order_not_paid is
     // handled in shipOrder's catch rather than pre-checked here.
-    canShip (order) {
+    canShip (order: ManagerOrder): boolean {
       return this.$can('order.fulfil') && order.status === 'confirmed' &&
         !!order.shippingstatus && SHIPPABLE_STATUSES.includes(order.shippingstatus.status)
     },
-    async shipOrder (order) {
+    async shipOrder (order: ManagerOrder) {
       if (!window.confirm(this.$t('managerOrders.confirmShip'))) return
       this.shippingId = order.id
       try {
@@ -182,13 +188,13 @@ export default {
         order.shippingstatus = response.data.shippingstatus
         useToastStore().add({ type: 'success', message: this.$t('managerOrders.shipSuccess') })
       } catch (error) {
-        useToastStore().add({ type: 'error', message: error.message })
+        useToastStore().add({ type: 'error', message: (error as ApiError).message })
       } finally {
         this.shippingId = null
       }
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

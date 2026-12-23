@@ -1,11 +1,15 @@
 import { defineStore } from 'pinia'
 
+import type { ApiError } from '@/services/apiError'
 import { ProductsService } from '@/services/store/products.service'
+import type { ProductCard } from '@/types/api'
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 
 // Module-level, not store state — an in-flight promise isn't reactive data,
 // and Pinia is a singleton per app, so there's only ever one fetch to share.
-let inFlight = null
+let inFlight: Promise<void> | null = null
+
+type Artist = NonNullable<ProductCard['artist']>
 
 // The generic product collection — every customer-facing page and the
 // manager/admin settings pages all have their own page-shaped endpoint
@@ -22,32 +26,32 @@ let inFlight = null
 // store loaded alongside it.
 export const useCatalogStore = defineStore('catalog', {
   state: () => ({
-    products: [],
+    products: [] as ProductCard[],
     loading: false,
     loaded: false,
-    error: null
+    error: null as string | null
   }),
 
   getters: {
-    productById: (state) => (id) => state.products.find(product => product.id === id),
+    productById: (state) => (id: string): ProductCard | undefined => state.products.find(product => product.id === id),
 
     // Only a product with an attached album_details row is actually an
     // "album" — a bare product (e.g. merch with no album detail row) isn't
     // one, per docs/api-spec.md §5.
-    albums: (state) => state.products.filter(product => product.album),
+    albums: (state): ProductCard[] => state.products.filter(product => product.album),
 
     // Resolved server-side (product_service._build_product_cards): a real
     // idol/group FK off album_details/merch_details when there is one,
     // otherwise the longest-name-first prefix match on the product name that
     // plain merch with neither detail row needs. null when nothing matches.
-    artistForAlbum: () => (release) => (release && release.artist) || null,
+    artistForAlbum: () => (release: ProductCard | null | undefined): Artist | null => (release && release.artist) || null,
 
     // A release's theme color: the artist's own color when the API resolved
     // one (only idols have one — groups always come back null), otherwise the
     // stable palette fallback. Keyed by the artist when one resolved, so every
     // release by that artist themes alike, and by the release itself when none
     // did.
-    colorForRelease () {
+    colorForRelease (): (release: ProductCard) => { hex: string, text: string } {
       return (release) => {
         const artist = this.artistForAlbum(release)
         const hex = (artist && artist.color_hex) || paletteColorForId(artist ? artist.id : release.id)
@@ -57,13 +61,13 @@ export const useCatalogStore = defineStore('catalog', {
 
     // Every product already carries its album inline, so this is a plain id
     // lookup — kept as its own getter because the cart resolves lines by it.
-    releaseById () {
+    releaseById (): (id: string) => ProductCard | undefined {
       return (id) => this.productById(id)
     }
   },
 
   actions: {
-    fetchAll ({ force = false } = {}) {
+    fetchAll ({ force = false }: { force?: boolean } = {}): Promise<void> {
       if (this.loaded && !force) return Promise.resolve()
       // Header and the cart/checkout/order pages all call this, routinely in
       // the same tick — they share the in-flight request rather than each
@@ -78,7 +82,7 @@ export const useCatalogStore = defineStore('catalog', {
           this.products = response.data.products
           this.loaded = true
         })
-        .catch(error => {
+        .catch((error: ApiError) => {
           // An empty catalog is 200 with an empty list, so anything that
           // lands here is a real failure.
           this.error = error.message

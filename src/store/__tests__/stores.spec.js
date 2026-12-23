@@ -131,6 +131,18 @@ describe('cart (signed-in fan)', () => {
     expect(cart.add).toHaveBeenCalledWith('p1', 1)
   })
 
+  it("a guest's item left from before sign-in is replaced by the server cart, not deleted by a missing id", async () => {
+    const store = useCartStore()
+    store.items = [{ productId: 'guest', qty: 2 }]
+    await store.removeItem('guest')
+    expect(store.items).toEqual([{ productId: 'p1', qty: 2, cartId: 'row-1' }])
+
+    store.items = [{ productId: 'guest', qty: 2 }]
+    await store.updateQty('guest', 1)
+    expect(store.items).toEqual([{ productId: 'p1', qty: 2, cartId: 'row-1' }])
+    expect(cart.remove).not.toHaveBeenCalled()
+  })
+
   it('a failed add records the error and rethrows', async () => {
     cart.add.mockRejectedValue(new Error('Out of stock'))
     const store = useCartStore()
