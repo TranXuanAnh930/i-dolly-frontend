@@ -69,6 +69,15 @@ test('a lottery entry is made, won and paid', async ({ page }) => {
     await expect(page.getByText('You won the lottery!')).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 60000 })
 
+  // The same win with its ticket expired: nothing to pay. Then put the ticket back.
+  const setTicket = status => sql(`update tickets set status = '${status}' where ticket_type_id = '${event.lotteryTier}'`)
+  await setTicket('expired')
+  await page.goto('/history')
+  await page.locator('.item', { hasText: 'You won the lottery!' }).click()
+  await expect(page.locator('.won-note')).toHaveText('The payment deadline has passed, so this win has expired.')
+  await expect(page.locator('.cta-btn--pay')).toHaveCount(0)
+  await setTicket('pending_payment')
+  await page.goto('/history')
   await page.locator('.item', { hasText: 'You won the lottery!' }).click()
   await page.locator('.cta-btn--pay').click()
   await expect(page.locator('.summary')).toContainText('¥7,700')
@@ -79,4 +88,5 @@ test('a lottery entry is made, won and paid', async ({ page }) => {
   await expect(page.locator('.confirmation--declined')).toHaveCount(0)
   await page.locator('.confirmation__btn').click()
   await expect(page.locator('.item', { hasText: 'Ticket confirmed' })).toContainText('¥7,700')
+  await expect(page.locator('.item', { hasText: 'You won the lottery!' })).toContainText('paid and confirmed')
 })

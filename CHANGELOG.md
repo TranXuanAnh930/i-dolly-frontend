@@ -37,6 +37,9 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
   such a ticket as awaiting PayPal payment.
 - **Fixed — History showed an expired ticket as "Ticket confirmed".** It now says the payment deadline
   passed.
+- **Fixed — a lottery win that expired or was cancelled still asked for payment.** The entry stays "won",
+  so the result page kept its pay link and History said "pay now", also for a win already paid. Both now
+  follow the win's ticket (`utils/lotteryWin.ts`).
 - **Fixed — removing a guest's cart item right after signing in**, before the server cart had loaded,
   sent a delete for a row that doesn't exist. It now loads the server's cart.
 - **Fixed — a failed address load in account settings** showed a raw JavaScript error instead of the
