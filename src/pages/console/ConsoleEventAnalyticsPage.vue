@@ -41,10 +41,10 @@
           <h3 id="daily-title" class="card__title">{{ $t('eventAnalytics.dailyTitle', { metric: $t(`eventAnalytics.metric.${metric}`) }) }}</h3>
           <div class="controls">
             <div class="segmented" role="group" :aria-label="$t('eventAnalytics.metricLabel')">
-              <button v-for="option in ['tickets', 'revenue']" :key="option" type="button" :aria-pressed="metric === option" @click="metric = option">{{ $t(`eventAnalytics.metric.${option}`) }}</button>
+              <button v-for="option in metrics" :key="option" type="button" :aria-pressed="metric === option" @click="metric = option">{{ $t(`eventAnalytics.metric.${option}`) }}</button>
             </div>
             <div class="segmented" role="group" :aria-label="$t('eventAnalytics.viewLabel')">
-              <button v-for="option in ['chart', 'table']" :key="option" type="button" :aria-pressed="view === option" @click="view = option">{{ $t(`eventAnalytics.view.${option}`) }}</button>
+              <button v-for="option in views" :key="option" type="button" :aria-pressed="view === option" @click="view = option">{{ $t(`eventAnalytics.view.${option}`) }}</button>
             </div>
           </div>
         </div>
@@ -82,17 +82,25 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import DailySalesChart from '@/components/analytics/DailySalesChart.vue'
 import LotteryFunnel from '@/components/analytics/LotteryFunnel.vue'
+import type { ApiError } from '@/services/apiError'
 import { AnalyticsService } from '@/services/analytics/analytics.service'
+import type { ConcertAnalytics } from '@/types/api'
 import { dailySeries, percent } from '@/utils/analytics'
+import type { DayRow, SalesMetric } from '@/utils/analytics'
 import { formatNumber } from '@/utils/format'
+import { queryText } from '@/utils/query'
+
+type View = 'chart' | 'table'
 
 // One event's sales and lottery funnel, from the backend's analytics facts
 // (GET /analytics/concerts/{id}, console.read): headline numbers, tickets or
 // revenue per Japan day by sale method, and entries → wins → paid wins.
-export default {
+export default defineComponent({
   name: 'ConsoleEventAnalyticsPage',
 
   components: { DailySalesChart, LotteryFunnel },
@@ -103,9 +111,11 @@ export default {
 
   data () {
     return {
-      report: null,
-      metric: 'tickets',
-      view: 'chart',
+      report: null as ConcertAnalytics | null,
+      metrics: ['tickets', 'revenue'] as SalesMetric[],
+      metric: 'tickets' as SalesMetric,
+      views: ['chart', 'table'] as View[],
+      view: 'chart' as View,
       loading: false,
       error: ''
     }
@@ -113,10 +123,10 @@ export default {
 
   computed: {
     // From the events list link (query.title), as on the sales page.
-    eventTitle () {
-      return this.$route.query.title || ''
+    eventTitle (): string {
+      return queryText(this.$route.query.title)
     },
-    series () {
+    series (): DayRow[] {
       return this.report ? dailySeries(this.report.by_day) : []
     }
   },
@@ -134,17 +144,18 @@ export default {
       try {
         const response = await AnalyticsService.getConcert(this.id)
         this.report = response.data
-      } catch (error) {
+      } catch (caught) {
+        const error = caught as ApiError
         if (!error.redirected) this.error = error.message
       } finally {
         this.loading = false
       }
     },
-    valueLabel (value) {
+    valueLabel (value: number): string {
       return this.metric === 'revenue' ? `¥${formatNumber(value)}` : formatNumber(value)
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

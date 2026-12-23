@@ -13,8 +13,8 @@ test.describe('order details: item names', () => {
     shippingstatus: null,
     shippingaddress: null,
     items: [
-      { product_id: 'p-live', product_name: 'Lightstick', quantity: 1, price: 2750 },
-      { product_id: 'p-gone', product_name: 'Old Tote', quantity: 1, price: 2750 }
+      { product_id: 'p-live', product_name: 'Lightstick', quantity: 1, price: 2750, line_total: 2750 },
+      { product_id: 'p-gone', product_name: 'Old Tote', quantity: 1, price: 2750, line_total: 2750 }
     ]
   }
   const storeProducts = [{ id: 'p-live', name: 'Lightstick', price: 2500, quantity: 10, category: 'Merch', image_url: null }]

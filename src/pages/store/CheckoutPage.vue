@@ -120,7 +120,7 @@
         </div>
       </div>
 
-      <div v-else-if="lines.length && step === 2" class="layout">
+      <div v-else-if="lines.length && step === 2 && shippingAddress" class="layout">
         <div class="form-panel">
           <h2 class="panel-title">{{ $t('checkout.confirmTitle') }}</h2>
           <p class="panel-hint">{{ gateway === 'paypal' ? $t('checkout.confirmHintPaypal') : $t('checkout.confirmHint') }}</p>
@@ -170,26 +170,30 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { useCartStore } from '@/store/store/cart'
 import { useCatalogStore } from '@/store/store/catalog'
 import { useOrdersStore } from '@/store/store/orders'
 import { useToastStore } from '@/store/toast'
+import type { ApiError } from '@/services/apiError'
 import { OrderService } from '@/services/store/order.service'
 import { PaymentService } from '@/services/payment/payment.service'
 import { ShippingAddressesService } from '@/services/account/shippingAddresses.service'
+import type { Order, Payment, Schemas } from '@/types/api'
 import { formatNumber } from '@/utils/format'
 import { redirectIfStaff } from '@/utils/fanOnly'
 
-export default {
+export default defineComponent({
   name: 'CheckoutPage',
 
   data () {
     return {
       step: 1,
-      shippingAddress: null,
+      shippingAddress: null as Schemas['ShippingAddress'] | null,
       addressLoading: true,
-      gateway: 'mock',
+      gateway: 'mock' as Payment['payment_gateway'],
       card: {
         number: '',
         expiry: '',
@@ -202,9 +206,9 @@ export default {
       // confirm step and reused if the same submit is retried — so a double
       // submit or a retry after a lost response is recognized server-side
       // (409 duplicate_idempotency_key) instead of charging twice.
-      idempotencyKey: null,
-      order: null,
-      paypalApprovalUrl: null
+      idempotencyKey: null as string | null,
+      order: null as Order | null,
+      paypalApprovalUrl: null as string | null
     }
   },
 
@@ -218,10 +222,10 @@ export default {
     subtotal () {
       return this.cart.subtotal
     },
-    canPlaceOrder () {
+    canPlaceOrder (): boolean {
       return !!this.shippingAddress && this.lines.length > 0 && !this.placing
     },
-    orderShortId () {
+    orderShortId (): string {
       return this.order ? this.order.id.slice(0, 8) : ''
     }
   },
@@ -270,7 +274,7 @@ export default {
       this.step = 2
     },
     async placeOrder () {
-      if (this.placing) return
+      if (this.placing || !this.shippingAddress || !this.idempotencyKey) return
       this.error = ''
       this.placing = true
 
@@ -284,7 +288,7 @@ export default {
         })
         await this.showOrderResult(response.data)
       } catch (err) {
-        await this.handleCheckoutError(err)
+        await this.handleCheckoutError(err as ApiError)
       } finally {
         this.placing = false
       }
@@ -292,7 +296,7 @@ export default {
     // Payment outcomes are 200s, not errors (docs/api-spec.md §0): the
     // order's own status says what happened — "confirmed", "cancelled" (a
     // declined mock payment) or "pending" (PayPal: go approve it).
-    async showOrderResult (order) {
+    async showOrderResult (order: Order) {
       this.order = order
 
       // The backend consumes the cart (stock decremented, rows deleted)
@@ -304,15 +308,15 @@ export default {
       // Cache the order directly rather than refetching the whole list —
       // it's already known in full, and this is what makes it show up in
       // History immediately (see ordersStore.add).
-      useOrdersStore().add(this.order)
+      useOrdersStore().add(order)
 
-      if (this.order.status === 'pending') {
+      if (order.status === 'pending') {
         // docs/api-spec.md §6: checkout returns the order "pending", not
         // an error — fetch the Payment row it created to read PayPal's
         // buyer-facing approval link, then send the fan there with a full
         // page redirect (not a new tab — PayPal itself redirects back to
         // this same tab when the fan approves or cancels).
-        const paymentResponse = await PaymentService.getOrderStatus(this.order.id)
+        const paymentResponse = await PaymentService.getOrderStatus(order.id)
         this.paypalApprovalUrl = paymentResponse.data.pg_approval_url
         if (this.paypalApprovalUrl) {
           window.location.href = this.paypalApprovalUrl
@@ -323,13 +327,13 @@ export default {
         return
       }
 
-      if (this.order.status === 'confirmed') {
+      if (order.status === 'confirmed') {
         useToastStore().add({ type: 'success', message: this.$t('checkout.orderPlaced') })
       } else {
         useToastStore().add({ type: 'error', message: this.$t('checkout.orderDeclinedTitle') })
       }
     },
-    async handleCheckoutError (err) {
+    async handleCheckoutError (err: ApiError) {
       // A double submit (or a retry after a lost response): the first
       // request already created the order. Show that order, not an error.
       if (err.code === 'duplicate_idempotency_key') {
@@ -363,7 +367,7 @@ export default {
       this.error = err.message
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

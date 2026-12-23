@@ -36,18 +36,37 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+
+import type { ApiError } from '@/services/apiError'
 import { PaymentService } from '@/services/payment/payment.service'
 import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
 import { useOrdersStore } from '@/store/store/orders'
 import { useTicketsStore } from '@/store/events/tickets'
+import type { Payment } from '@/types/api'
+import { queryText } from '@/utils/query'
+
+type Outcome = 'success' | 'processing' | 'unconfirmed' | 'failed'
+
+const OUTCOMES: Record<Payment['status'], Outcome> = {
+  success: 'success',
+  // PayPal took the capture but hasn't settled it (held for review, backend
+  // bugs.md #32). The money may still move and the order or ticket stays
+  // pending, so it is neither a success nor a failure, and the fan must not
+  // be told to pay again.
+  pending: 'processing',
+  failed: 'failed',
+  cancelled: 'failed'
+}
 
 // Shared landing spot for PayPal's redirect back after the buyer approves
 // on PayPal's own site (docs/api-spec.md §6 step 4-5) — one route handles
 // both an order checkout and a direct-sale ticket checkout, since PayPal
 // itself never says which kind this was; only the capture response
 // (order_id vs ticket_id populated) tells us that, after the fact.
-export default {
+export default defineComponent({
   name: 'PaypalReturnPage',
 
   components: { UiPageLoader },
@@ -55,15 +74,15 @@ export default {
   data () {
     return {
       capturing: true,
-      outcome: null,
-      orderId: null,
-      ticketId: null,
+      outcome: null as Outcome | null,
+      orderId: null as string | null,
+      ticketId: null as string | null,
       error: ''
     }
   },
 
   computed: {
-    detailsRoute () {
+    detailsRoute (): RouteLocationRaw | null {
       if (this.orderId) return { name: 'order-details', params: { orderNumber: this.orderId } }
       if (this.ticketId) return { name: 'ticket-details', params: { orderNumber: this.ticketId } }
       return null
@@ -71,7 +90,7 @@ export default {
   },
 
   async created () {
-    const pgOrderId = this.$route.query.token
+    const pgOrderId = queryText(this.$route.query.token)
     if (!pgOrderId) {
       this.error = this.$t('paypalReturn.missingToken')
       this.outcome = 'failed'
@@ -84,11 +103,7 @@ export default {
       const payment = response.data
       this.orderId = payment.order_id
       this.ticketId = payment.ticket_id
-      // 'pending': PayPal took the capture but hasn't settled it (held for
-      // review, backend bugs.md #32). The money may still move and the
-      // order or ticket stays pending, so it is neither a success nor a
-      // failure, and the fan must not be told to pay again.
-      this.outcome = { success: 'success', pending: 'processing' }[payment.status] || 'failed'
+      this.outcome = OUTCOMES[payment.status]
 
       // ordersStore/ticketsStore.fetchAll() is a once-per-session cache
       // (see each store's own `if (this.loaded && !force) return`) — it
@@ -102,11 +117,12 @@ export default {
       // it was really just a cache never being told anything changed.
       // A failed capture changes it too: the backend cancels the order or
       // ticket (declined, sold out, short on stock, or taken off sale).
-      if (['success', 'failed', 'pending'].includes(payment.status)) {
+      if (payment.status !== 'cancelled') {
         if (this.orderId) await useOrdersStore().fetchAll({ force: true })
         if (this.ticketId) await useTicketsStore().fetchAll({ force: true })
       }
-    } catch (err) {
+    } catch (caught) {
+      const err = caught as ApiError
       // A 5xx or no response at all doesn't mean the payment failed: the
       // capture can go through on PayPal's side while our side times out or
       // fails to record it (backend bugs.md #8). Don't say "nothing was
@@ -127,7 +143,7 @@ export default {
       this.capturing = false
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

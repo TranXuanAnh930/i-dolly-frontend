@@ -1,0 +1,141 @@
+import type { AxiosError, AxiosInstance, AxiosResponse } from 'axios'
+import type { Method, RequestConfig, ResponseOf, RouteOptions, RouteWith } from '@/types/api'
+
+import { createHttp } from './http.init'
+import type { HttpOptions } from './http.init'
+import { ResponseWrapper } from './util'
+import { toApiError } from './apiError'
+
+type Params = Record<string, unknown>
+/** Builds a fresh request each call, so a retry picks up a refreshed bearer. */
+type Send<T> = () => Promise<AxiosResponse<T>>
+// What the staff retry loop marks on an error it has already redirected for.
+type StaffError = AxiosError & { redirected?: boolean, status?: number }
+
+// The rate limiter's 429 detail reads "... try again after N seconds." —
+// wait that long before the one retry. Capped at the limiter's own 60s
+// window; the fallback covers a detail without a number in it.
+const RATE_LIMIT_FALLBACK_SECONDS = 5
+const RATE_LIMIT_MAX_SECONDS = 60
+
+function _retryAfterMs (error: StaffError): number {
+  const detail = (error.response?.data as { detail?: unknown } | undefined)?.detail ?? ''
+  const match = typeof detail === 'string' ? detail.match(/(\d+)\s*seconds?/) : null
+  const seconds = match ? Number(match[1]) : RATE_LIMIT_FALLBACK_SECONDS
+  return Math.min(Math.max(seconds, 1), RATE_LIMIT_MAX_SECONDS) * 1000
+}
+
+/**
+ * Sends a staff-only request (`send` must build a fresh `auth: true`
+ * request each call, so a retry picks up a refreshed bearer) and recovers
+ * from the errors those endpoints add:
+ * - 401: refresh the access token and retry once; if that's impossible or
+ *   the retry still 401s, drop the session and go to login.
+ * - 403: the server doesn't consider this session staff — leave the staff
+ *   area (AuthService.leaveStaffArea).
+ * - 429: wait out the rate limit, then retry once.
+ * An error that caused a redirect is flagged `redirected` so the page
+ * doesn't flash its message on the way out.
+ */
+async function _sendStaffRequest<T> (send: Send<T>, attempt = { refreshed: false, backedOff: false }): Promise<AxiosResponse<T>> {
+  try {
+    return await send()
+  } catch (caught) {
+    const error = caught as StaffError
+    const status = error.response?.status
+    if (status === 429 && !attempt.backedOff) {
+      await new Promise(resolve => setTimeout(resolve, _retryAfterMs(error)))
+      return _sendStaffRequest(send, { ...attempt, backedOff: true })
+    }
+    if (status !== 401 && status !== 403) throw error
+
+    // dynamic import for the same module-cycle reason as http.init.ts
+    const { AuthService } = await import('@/services/auth/auth.service')
+    // other_company: the account may do this, just not to another company's record, so there's
+    // nothing about it to reload.
+    if (status === 403 && (error.response?.data as { code?: unknown } | undefined)?.code === 'other_company') throw error
+    if (status === 403) {
+      error.redirected = await AuthService.leaveStaffArea()
+      throw error
+    }
+    if (!attempt.refreshed && AuthService.hasRefreshToken()) {
+      try {
+        await AuthService.refreshTokensOnce()
+      } catch (caughtRefresh) {
+        const refreshError = caughtRefresh as { status?: number }
+        // A rejected refresh token (401) has already expired the session and
+        // gone to login. A refresh that never got an answer (offline,
+        // timeout) leaves the session alone — surface that error instead.
+        if (refreshError.status !== 401) throw refreshError
+        error.redirected = true
+        throw error
+      }
+      return _sendStaffRequest(send, { ...attempt, refreshed: true })
+    }
+    AuthService.expireSession()
+    error.redirected = true
+    throw error
+  }
+}
+
+// '/order/{order_id}/ship' + { order_id: 'a' } → 'order/a/ship'. No leading slash, like every
+// other service URL (axios joins it to the base URL).
+function _fillPath (route: string, params: Record<string, string> = {}): string {
+  return route.slice(1).replace(/\{(\w+)\}/g, (_match, name: string) => encodeURIComponent(String(params[name])))
+}
+
+export class BaseService {
+  static request (options: HttpOptions = { auth: false }): AxiosInstance {
+    return createHttp(options)
+  }
+
+  /** Sends one request and wraps its body; any failure becomes an ApiError. */
+  static async call<T> (send: Send<T>): Promise<ResponseWrapper<T>> {
+    try {
+      const response = await send()
+      return new ResponseWrapper(response, response.data)
+    } catch (error) {
+      throw toApiError(error)
+    }
+  }
+
+  /**
+   * Sends a request to a route of the generated API schema. The route decides the response type
+   * and which path params, query and body are required, so a route the backend renames, or whose
+   * model changes, fails the type check here once the types are regenerated. Use it inside
+   * `call` or `sendStaff`.
+   */
+  static route<M extends Method, P extends RouteWith<M>> (
+    method: M, route: P, options: RouteOptions<P, M>
+  ): Promise<AxiosResponse<ResponseOf<P, M>>> {
+    const { auth = false, path, query, body, config } = options as {
+      auth?: boolean, path?: Record<string, string>, query?: Params, body?: unknown, config?: RequestConfig
+    }
+    return this.request({ auth }).request<ResponseOf<P, M>>({
+      ...config,
+      method,
+      url: _fillPath(route, path),
+      params: query,
+      data: body
+    })
+  }
+
+  /**
+   * `call` for a manager/admin-only route. The server scopes it: a manager
+   * always gets their own company's rows, an admin every company's.
+   * 401/403/429 are handled by _sendStaffRequest above; the thrown error
+   * carries `redirected` when the visitor has already been sent elsewhere.
+   * `send` builds the request (fresh each call, so a retry picks up a
+   * refreshed bearer).
+   */
+  static async sendStaff<T> (send: Send<T>): Promise<ResponseWrapper<T>> {
+    try {
+      const response = await _sendStaffRequest(send)
+      return new ResponseWrapper(response, response.data)
+    } catch (error) {
+      const apiError = toApiError(error)
+      apiError.redirected = Boolean((error as StaffError | null)?.redirected)
+      throw apiError
+    }
+  }
+}

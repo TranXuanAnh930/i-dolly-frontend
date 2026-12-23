@@ -1,7 +1,7 @@
 <template>
   <UiPageLoader v-if="loading"/>
 
-  <div v-else-if="eligible" class="lottery-entry-page">
+  <div v-else-if="eligible && concert" class="lottery-entry-page">
     <section class="hero">
       <div class="wrapper hero__inner">
         <router-link :to="`/events/${id}`" class="back-link">&larr; {{ concert.title }}</router-link>
@@ -66,7 +66,7 @@
             <!-- Just a default, not a lock — a fan can freely swap this
                  rank out. If they do, their existing entry for this tier
                  (if any) stays as-is; there's no way to withdraw one. -->
-            <span v-if="lockedTierIds.includes(choices[i])" class="field__note">{{ $t('lotteryEntry.lockedExistingNote') }}</span>
+            <span v-if="lockedTierIds.includes(choiceId)" class="field__note">{{ $t('lotteryEntry.lockedExistingNote') }}</span>
           </label>
         </template>
 
@@ -84,10 +84,10 @@
         <p class="panel-hint">{{ isEditing ? $t('lotteryEntry.updateReviewHint') : $t('lotteryEntry.confirmHint') }}</p>
 
         <div class="choice-list">
-          <div class="choice-row" v-for="(tierId, i) in filledChoices" :key="tierId">
+          <div class="choice-row" v-for="({ tier }, i) in chosenTiers" :key="tier.id">
             <span class="choice-row__rank">{{ $t('lotteryEntry.rankLabel', { rank: i + 1 }) }}</span>
-            <span class="choice-row__name">{{ tierLabel(tierById(tierId)) }}</span>
-            <span class="choice-row__price">&yen;{{ formatNumber(withTax(tierById(tierId).price)) }}</span>
+            <span class="choice-row__name">{{ tierLabel(tier) }}</span>
+            <span class="choice-row__price">&yen;{{ formatNumber(withTax(tier.price)) }}</span>
           </div>
         </div>
 
@@ -120,19 +120,28 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { useLotteryEntriesStore } from '@/store/events/lotteryEntries'
 import { useToastStore } from '@/store/toast'
+import type { ApiError } from '@/services/apiError'
 import { ConcertsService } from '@/services/events/concerts.service'
 import { LotteryService } from '@/services/events/lottery.service'
+import type { Concert, Schemas } from '@/types/api'
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
 import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
 import { setPageTitle } from '@/utils/pageTitle'
 import { tierLabel } from '@/utils/labels'
+import { queryText } from '@/utils/query'
 
-export default {
+type TicketType = Schemas['TicketTypeRead']
+type LotteryCampaign = Schemas['LotteryCampaignRead']
+interface LotteryTier { tier: TicketType, campaign: LotteryCampaign }
+
+export default defineComponent({
   name: 'LotteryEntryPage',
 
   components: { UiPageLoader },
@@ -144,17 +153,17 @@ export default {
   data () {
     return {
       loading: true,
-      concert: null,
-      lotteryTiers: [], // [{ tier, campaign }] — only tiers with a currently-open campaign
+      concert: null as Concert | null,
+      lotteryTiers: [] as LotteryTier[], // only tiers with a currently-open campaign
       step: 1,
-      choices: [], // rank-ordered tier ids, one slot per lotteryTiers entry — pre-filled with defaults, always freely editable
+      choices: [] as string[], // rank-ordered tier ids, one slot per lotteryTiers entry — pre-filled with defaults, always freely editable
       // Tier ids the fan already has a LotteryEntry for. Purely
       // informational in the UI (a fan can still swap one of these out —
       // there's just no way to withdraw the entry itself once made, so
       // doing so leaves that entry orphaned from the new ranking); also
       // used at submit time to skip re-calling apply() for a tier that
       // already has one.
-      lockedTierIds: [],
+      lockedTierIds: [] as string[],
       isEditing: false,
       submitting: false,
       // Set when the server says this entry can't go through at all right
@@ -166,31 +175,32 @@ export default {
   },
 
   computed: {
-    color () {
+    color (): { hex: string, text: string } {
       const hex = this.concert ? paletteColorForId(this.concert.id) : '#cccccc'
       return { hex, text: contrastTextColor(hex) }
     },
-    eligible () {
+    eligible (): boolean {
       return !!this.concert && this.concert.status === 'on_sale' && this.lotteryTiers.length > 0
     },
-    ineligibleMessage () {
+    ineligibleMessage (): string {
       if (!this.concert) return this.$t('ticketPurchase.ineligibleNotFound')
       return this.$t('lotteryEntry.ineligibleNoCampaign')
     },
     // Every rank past the 1st is optional — a fan can submit with just
     // their 1st pick and skip ranking the rest.
-    canProceedPreferences () {
+    canProceedPreferences (): boolean {
       return !!this.choices[0]
     },
-    filledChoices () {
-      return this.choices.filter(Boolean)
+    // The picks in rank order: what the review step lists and what is sent.
+    chosenTiers (): LotteryTier[] {
+      return this.choices.flatMap(id => this.lotteryTiers.find(entry => entry.tier.id === id) ?? [])
     }
   },
 
   watch: {
     concert: {
       immediate: true,
-      handler (concert) {
+      handler (concert: Concert | null) {
         if (concert) setPageTitle(() => `${this.$t('pageTitle.lotteryEntry')} · ${concert.title}`)
       }
     },
@@ -205,37 +215,29 @@ export default {
   methods: {
     formatNumber,
     withTax,
-    stepClass (n) {
+    stepClass (n: number) {
       return { 'is-active': this.step === n, 'is-done': this.step > n }
     },
-    tierLabel (tier) {
-      return tier ? tierLabel(tier.tier) : ''
-    },
-    tierById (id) {
-      const entry = this.lotteryTiers.find(entry => entry.tier.id === id)
-      return entry ? entry.tier : null
-    },
-    campaignById (id) {
-      const entry = this.lotteryTiers.find(entry => entry.tier.id === id)
-      return entry ? entry.campaign : null
+    tierLabel (tier: TicketType): string {
+      return tierLabel(tier.tier)
     },
     // Tiers already picked at another rank can't be picked again — a rank's
     // own current choice stays in its list so re-selecting it (or leaving
     // it as-is) still works.
-    optionsForRank (rankIndex) {
+    optionsForRank (rankIndex: number): LotteryTier[] {
       const chosenElsewhere = this.choices.filter((id, i) => i !== rankIndex && id)
       return this.lotteryTiers.filter(entry => !chosenElsewhere.includes(entry.tier.id))
     },
     // Changing a rank invalidates every rank after it (its own options
     // list just changed), so those are reset rather than left stale.
-    clearFrom (startIndex) {
+    clearFrom (startIndex: number) {
       for (let i = startIndex; i < this.choices.length; i++) this.choices[i] = ''
     },
     // A campaign is enterable right now if it's still open and today falls
     // inside its entry window — mirrors what the backend's apply()/set()
     // triggers would reject anyway, just surfaced before the fan fills in
     // two steps' worth of choices instead of after.
-    isEntryOpen (campaign) {
+    isEntryOpen (campaign: LotteryCampaign): boolean {
       const now = new Date()
       return campaign.status === 'open' && now >= new Date(campaign.entry_start_at) && now <= new Date(campaign.entry_end_at)
     },
@@ -250,18 +252,13 @@ export default {
         const response = await ConcertsService.getDetailPublic(this.id)
         this.concert = response.data.concert
 
-        const campaignsByTierId = {}
-        response.data.lottery_campaigns.forEach(campaign => {
-          if (!campaignsByTierId[campaign.ticket_type_id]) campaignsByTierId[campaign.ticket_type_id] = []
-          campaignsByTierId[campaign.ticket_type_id].push(campaign)
-        })
+        const campaigns = response.data.lottery_campaigns
         const lotteryTypes = response.data.ticket_types.filter(tier => tier.sale_method === 'lottery')
         this.lotteryTiers = lotteryTypes
-          .map(tier => {
-            const campaign = (campaignsByTierId[tier.id] || []).find(this.isEntryOpen)
-            return campaign ? { tier, campaign } : null
+          .flatMap(tier => {
+            const campaign = campaigns.find(item => item.ticket_type_id === tier.id && this.isEntryOpen(item))
+            return campaign ? [{ tier, campaign }] : []
           })
-          .filter(Boolean)
         this.choices = new Array(this.lotteryTiers.length).fill('')
 
         // A fan who already has entries/preferences for this concert is
@@ -283,13 +280,13 @@ export default {
           this.step = 2
           existingRanked.forEach((tierId, i) => { this.choices[i] = tierId })
         } else {
-          const preselected = this.$route.query.tier
+          const preselected = queryText(this.$route.query.tier)
           if (preselected && this.lotteryTiers.some(entry => entry.tier.id === preselected)) {
             this.choices[0] = preselected
           }
         }
       } catch (error) {
-        this.error = error.message
+        this.error = (error as ApiError).message
       } finally {
         this.loading = false
       }
@@ -302,7 +299,7 @@ export default {
     // Picking the empty placeholder instead can't create a duplicate, so
     // later ranks are left alone — compaction just shifts them up to fill
     // the gap instead of erasing them.
-    onSelectChange (i) {
+    onSelectChange (i: number) {
       if (!this.entryBlocked) this.error = ''
       if (this.choices[i]) this.clearFrom(i + 1)
       this.compactChoices()
@@ -310,18 +307,19 @@ export default {
     // Keeps every filled choice contiguous from index 0. Without this, a
     // cleared middle rank leaves a gap: the template's "only show the next
     // rank once the previous one is filled" guard would hide any rank
-    // after the gap, but filledChoices' flat filter would still submit it —
+    // after the gap, but chosenTiers' flat list would still submit it —
     // the two would disagree on what the fan is actually seeing.
     compactChoices () {
       const filled = this.choices.filter(Boolean)
       this.choices = [...filled, ...new Array(this.lotteryTiers.length - filled.length).fill('')]
     },
     async confirmEntry () {
+      if (!this.concert) return
       this.submitting = true
       this.error = ''
       try {
-        const idsInOrder = this.filledChoices
-        await LotteryService.setPreferences(this.concert.id, idsInOrder)
+        const picks = this.chosenTiers
+        await LotteryService.setPreferences(this.concert.id, picks.map(entry => entry.tier.id))
 
         // Only apply for tiers that don't already have an entry — applying
         // again for one that does would just hit "cap_reached" (one entry
@@ -334,9 +332,9 @@ export default {
         // 3/60s per fan, so a per-tier loop would 429 the tail of a submission
         // on a concert with more tiers than that — and leave the earlier tiers
         // already committed. The batch is all-or-nothing for one slot.
-        const newTierIds = idsInOrder.filter(tierId => !this.lockedTierIds.includes(tierId))
-        if (newTierIds.length) {
-          const campaignIds = newTierIds.map(tierId => this.campaignById(tierId).id)
+        const newPicks = picks.filter(entry => !this.lockedTierIds.includes(entry.tier.id))
+        if (newPicks.length) {
+          const campaignIds = newPicks.map(entry => entry.campaign.id)
           const entriesResponse = await LotteryService.applyToEntries(campaignIds)
           entriesResponse.data.forEach(entry => useLotteryEntriesStore().add(entry))
         }
@@ -345,12 +343,12 @@ export default {
         useToastStore().add({ type: 'success', message: this.$t(successKey) })
         this.step = 4
       } catch (error) {
-        await this.handleEntryError(error)
+        await this.handleEntryError(error as ApiError)
       } finally {
         this.submitting = false
       }
     },
-    async handleEntryError (error) {
+    async handleEntryError (error: ApiError) {
       this.error = error.message
       if (error.is('entries_not_open', 'entries_closed', 'campaign_not_open', 'campaign_cancelled', 'ranking_locked')) {
         this.entryBlocked = true
@@ -373,7 +371,7 @@ export default {
       }
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

@@ -42,16 +42,21 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { format, parseISO } from 'date-fns'
 
+import type { ApiError } from '@/services/apiError'
 import { TicketService } from '@/services/events/ticket.service'
+import type { Schemas } from '@/types/api'
 import { tierLabel } from '@/utils/labels'
 import { hasNextPage, totalPagesFrom } from '@/utils/pagination'
+import { queryText } from '@/utils/query'
 
 const PAGE_SIZE = 10
 
-export default {
+export default defineComponent({
   name: 'ConsoleEventSalesPage',
 
   props: {
@@ -60,10 +65,10 @@ export default {
 
   data () {
     return {
-      sales: [],
+      sales: [] as Schemas['TicketSaleRead'][],
       // Total matching rows across all pages, from the response's count; null
-      // when the backend didn't send one (see utils/pagination.js).
-      total: null,
+      // when the backend didn't send one (see utils/pagination.ts).
+      total: null as number | null,
       page: 1,
       limit: PAGE_SIZE,
       loading: false,
@@ -72,16 +77,16 @@ export default {
   },
 
   computed: {
-    totalPages () {
+    totalPages (): number | null {
       return totalPagesFrom(this.total, this.limit)
     },
-    hasNextPage () {
+    hasNextPage (): boolean {
       return hasNextPage({ page: this.page, limit: this.limit, rowCount: this.sales.length, totalPages: this.totalPages })
     },
     // Carried over from the events list link (query.title) so this page
     // doesn't need its own concert lookup just to render a title.
-    eventTitle () {
-      return this.$route.query.title || ''
+    eventTitle (): string {
+      return queryText(this.$route.query.title)
     }
   },
 
@@ -90,7 +95,7 @@ export default {
   },
 
   methods: {
-    async fetchPage () {
+    async fetchPage (): Promise<void> {
       this.loading = true
       this.error = ''
       try {
@@ -105,28 +110,26 @@ export default {
           return
         }
       } catch (error) {
-        this.error = error.message
+        this.error = (error as ApiError).message
       } finally {
         this.loading = false
       }
     },
-    goToPage (page) {
+    goToPage (page: number) {
       if (page < 1) return
       this.page = page
       this.fetchPage()
     },
-    formatDate (iso) {
+    formatDate (iso: string): string {
       return iso ? format(parseISO(iso), 'MMM d, yyyy · h:mm a') : '—'
     },
-    tierLabel (tier) {
-      return tierLabel(tier)
-    },
-    statusLabel (status) {
-      const key = 'status' + status.split('_').map(part => part[0].toUpperCase() + part.slice(1)).join('')
+    tierLabel,
+    statusLabel (status: Schemas['TicketStatus']): string {
+      const key = 'status' + status.split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')
       return this.$t(`ticketDetails.${key}`)
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

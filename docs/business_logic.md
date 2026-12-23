@@ -67,7 +67,7 @@ customer), **manager** (runs one management company's own idols/groups/concerts/
 | **TicketType** ("tier") | `tier` (`vip`\|`premium`\|`regular`), `sale_method` (`lottery`\|`direct`), `price`, `total_quantity`, `sold_quantity` | One concert has multiple tiers, each independently either lottery or direct-sale — a single concert commonly mixes both. |
 | **LotteryCampaign** | `ticket_type_id`, `status` (`open`\|`drawn`\|`completed`\|`cancelled`), `entry_start_at`, `entry_end_at`, `draw_at` (null until actually drawn), `max_entries_per_user` | The lottery "window" for one tier. A tier can have more than one campaign over time (re-run after cancellation) — the frontend always picks the currently-open one, or falls back to the most recent. |
 | **DirectSaleCampaign** | `ticket_type_id`, `status` (`open`\|`cancelled`), `sale_start_at`, `sale_end_at` | The direct-sale equivalent of a campaign — a direct-sale tier isn't purchasable just because stock remains, it also needs an open, in-window campaign. |
-| **LotteryEntry** | `campaign_id`, `status` (`pending`\|`won`\|`lost`\|`expired`), `drawn_at` | One fan's application to one campaign. Win/loss is read from *this* field — there is no separate "you won" vs "you lost" notification type (see §6). |
+| **LotteryEntry** | `campaign_id`, `status` (`pending`\|`won`\|`lost`\|`expired`), `drawn_at` | One fan's application to one campaign. Win/loss is read from *this* field — there is no separate "you won" vs "you lost" notification type (see §6). A win stays `won` after its ticket expires or its payment fails, so whether it can still be paid is read from the ticket (`utils/lotteryWin.ts`). |
 | **LotteryPreference** | `concert_id`, `ticket_type_id`, `rank` | A fan's ranked wishlist *per concert* (not per tier) — rank 1..N across every tier they'd accept, submitted as one ordered list that **replaces** the whole list every time. |
 | **Ticket** | `ticket_type_id`, `status` (`reserved`\|`pending_payment`\|`paid`\|`cancelled`\|`expired`\|`used`), `lottery_entry_id` (null = bought direct, set = paid for after winning a lottery) | The actual thing a fan holds a claim to a seat via. |
 | **Order** | line items, `total_price`, `status` | Merch purchases — unrelated to concert tickets. |
@@ -145,7 +145,7 @@ checking the backend first.
 
 **Polling contract** (no WebSocket/SSE layer exists — this is intentionally a short-polling
 design): poll `GET /notifications/unread-count` on an interval (15–30s suggested; this app uses
-20s, see `store/notifications.js`), pausing while the tab is backgrounded
+20s, see `store/notifications.ts`), pausing while the tab is backgrounded
 (`visibilitychange`/`document.hidden`), and only fetch the heavier `GET /notifications/mine` when
 that count goes *up* — never re-fetch full notification bodies on every tick. A `429` from the
 unread-count endpoint means the client (or another tab) polled too aggressively — it's swallowed,
@@ -153,7 +153,7 @@ not surfaced as an error to the fan.
 
 ## 7. Cart & checkout
 
-- A **guest or non-fan** cart lives entirely in `localStorage` (`cart.js`'s `isServerBacked`
+- A **guest or non-fan** cart lives entirely in `localStorage` (`cart.ts`'s `isServerBacked`
   getter is false). A **logged-in fan**'s cart is server-backed — added the moment they're logged
   in, cleared (not merged into a server cart) on logout.
 - Checkout is a **mock payment gateway** — `simulate_succ` is a flag the fan explicitly picks on
@@ -161,7 +161,7 @@ not surfaced as an error to the fan.
   "simulate success"/"simulate failure" radio choice), not a real card processor integration. This
   is deliberate for the demo, not a stub waiting to be replaced imminently.
 - A resale cap can restrict how many of one product a single order can include — the qty stepper
-  on `ProductDetailPage.vue` is resale-cap-aware; check `orders.js`'s usage there before assuming a
+  on `ProductDetailPage.vue` is resale-cap-aware; check `orders.ts`'s usage there before assuming a
   fan can always buy unlimited quantity of something.
 
 ## 8. Catalog relationships

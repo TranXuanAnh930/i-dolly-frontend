@@ -6,13 +6,13 @@ TAG          ?= latest
 PORT         ?= 8080
 CONTAINER    ?= i-dolly-frontend
 # Inlined into the bundle at build time (see README "Docker"). Empty falls
-# back to src/env.js's default (http://localhost:8000).
+# back to src/env.ts's default (http://localhost:8000).
 VITE_API_URL ?=
 # Only forwarded when set, so an unset value doesn't mask .env.local.
 API_ENV := $(if $(VITE_API_URL),VITE_API_URL=$(VITE_API_URL))
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev build preview lint test e2e e2e-live clean \
+.PHONY: help install dev build preview lint typecheck test e2e e2e-live clean \
         docker-build docker-run docker-stop up down logs
 
 help: ## Show this help
@@ -39,6 +39,9 @@ preview: build ## Build, then preview the production build
 
 lint: node_modules ## Lint src/
 	npm run lint
+
+typecheck: node_modules ## Type-check the TypeScript files (vue-tsc)
+	npm run typecheck
 
 test: node_modules ## Run unit tests (vitest)
 	npm test

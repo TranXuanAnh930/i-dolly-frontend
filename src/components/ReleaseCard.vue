@@ -29,34 +29,39 @@
   </router-link>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { PropType } from 'vue'
+
 import { parseISO } from 'date-fns'
 
+import type { ProductCard } from '@/types/api'
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { resolveMediaUrl } from '@/utils/media'
 import { formatCalendarDate, formatNumber } from '@/utils/format'
 import { categoryLabel } from '@/utils/labels'
 import { stockStatus } from '@/utils/stock'
+import type { StockStatus } from '@/utils/stock'
 import { withTax } from '@/utils/tax'
 
-export default {
+export default defineComponent({
   name: 'ReleaseCard',
 
   props: {
     // Page-shaped (ProductCard from the backend): album info, genres, and
     // the resolved artist all embedded, so this card never needs a store
     // lookup.
-    release: { type: Object, required: true }
+    release: { type: Object as PropType<ProductCard>, required: true }
   },
 
   computed: {
-    artist () {
+    artist (): ProductCard['artist'] {
       return this.release.artist
     },
     // The artist's real color (only ever set for an idol with one) when
     // resolved, otherwise the same stable palette fallback keyed by the
     // release's own id.
-    color () {
+    color (): { hex: string, text: string } {
       const artistHex = this.release.artist && this.release.artist.color_hex
       const hex = artistHex || paletteColorForId(this.release.id)
       return { hex, text: contrastTextColor(hex) }
@@ -69,36 +74,36 @@ export default {
     // the album copy meant a re-uploaded cover could look fine on the
     // manager's own product table (reads image_url directly) while still
     // showing the old file everywhere a fan actually sees it.
-    coverPhoto () {
+    coverPhoto (): string | null {
       return resolveMediaUrl(this.release.image_url)
     },
-    categoryText () {
+    categoryText (): string {
       return categoryLabel(this.release.category)
     },
-    metaLine () {
-      const album = this.release.album || {}
-      const parts = []
-      if (album.track_count) {
+    metaLine (): string {
+      const album = this.release.album
+      const parts: string[] = []
+      if (album?.track_count) {
         const key = album.track_count === 1 ? 'store.trackCountOne' : 'store.trackCountOther'
         parts.push(this.$t(key, { count: album.track_count }))
       }
-      if (album.release_date) parts.push(formatCalendarDate(parseISO(album.release_date)))
+      if (album?.release_date) parts.push(formatCalendarDate(parseISO(album.release_date)))
       return parts.join(' · ')
     },
-    formattedPrice () {
+    formattedPrice (): string {
       return formatNumber(this.release.price)
     },
-    formattedTaxedPrice () {
+    formattedTaxedPrice (): string {
       return formatNumber(withTax(this.release.price))
     },
-    stockStatus () {
+    stockStatus (): StockStatus {
       return stockStatus(this.release.quantity)
     },
-    genres () {
+    genres (): ProductCard['genres'] {
       return this.release.genres || []
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

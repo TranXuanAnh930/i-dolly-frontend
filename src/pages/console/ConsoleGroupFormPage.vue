@@ -304,7 +304,7 @@ export default {
 }
 
 // Per-field API errors (422 fieldErrors, invalid_image) — see
-// mixins/apiFormErrors.js.
+// mixins/apiFormErrors.ts.
 .field__error {
   font-family: $font-content;
   font-size: 12px;

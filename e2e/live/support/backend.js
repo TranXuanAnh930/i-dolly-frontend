@@ -38,7 +38,7 @@ export async function api (method, path, { token, json, form } = {}) {
   return { status: response.status, data }
 }
 
-async function ok (promise, what) {
+export async function ok (promise, what) {
   const response = await promise
   if (response.status >= 400) throw new Error(`${what}: ${response.status} ${JSON.stringify(response.data)}`)
   return response.data
@@ -132,4 +132,30 @@ export async function uiLogin (page, email, password = SEED_PASSWORD) {
   await page.locator('input[autocomplete="current-password"]').fill(password)
   await page.locator('button[type="submit"]').click()
   await expect(page).not.toHaveURL(/\/login/)
+}
+
+const hours = n => new Date(Date.now() + n * 3600 * 1000).toISOString()
+
+// A new Nova event, on sale now: a direct-sale tier (10 seats) and a one-seat lottery tier.
+export async function addEvent (title, { directPrice, lotteryPrice }) {
+  const token = await apiLogin(seeded.managerNova)
+  const me = await ok(api('GET', 'profile/me', { token }), 'profile')
+  const page = await ok(api('GET', 'concerts/manager-events-page', { token }), 'events page')
+  const concert = await ok(api('POST', 'concerts/add', {
+    token,
+    json: { venue_id: page.venues[0].id, title, capacity: 100, event_datetime: hours(24 * 30), company_id: me.company_id }
+  }), 'add concert')
+  const direct = await ok(api('POST', 'ticket_types/add', {
+    token, json: { tier: 'regular', price: directPrice, total_quantity: 10, sale_method: 'direct', concert_id: concert.id }
+  }), 'direct tier')
+  await ok(api('POST', 'direct_sale_campaigns/add', {
+    token, json: { ticket_type_id: direct.id, sale_start_at: hours(-1), sale_end_at: hours(24 * 7) }
+  }), 'direct campaign')
+  const lottery = await ok(api('POST', 'ticket_types/add', {
+    token, json: { tier: 'vip', price: lotteryPrice, total_quantity: 1, sale_method: 'lottery', concert_id: concert.id }
+  }), 'lottery tier')
+  const campaign = await ok(api('POST', 'lottery_campaigns/add', {
+    token, json: { ticket_type_id: lottery.id, entry_start_at: hours(-1), entry_end_at: hours(24), payment_deadline_hours: 48 }
+  }), 'lottery campaign')
+  return { id: concert.id, directTier: direct.id, lotteryTier: lottery.id, lotteryCampaign: campaign.id }
 }

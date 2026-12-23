@@ -1,9 +1,9 @@
 <template>
-  <div v-if="entry" class="lottery-details-page">
+  <div v-if="entry && !loading" class="lottery-details-page">
     <section class="hero">
       <div class="wrapper hero__inner">
         <router-link to="/history" class="back-link">&larr; {{ $t('lotteryDetails.backToHistory') }}</router-link>
-        <template v-if="entry.status === 'won'">
+        <template v-if="winHolds">
           <p class="hero__eyebrow hero__eyebrow--won">{{ $t('lotteryDetails.wonEyebrow') }}</p>
           <h1 class="hero__title hero__title--won">{{ $t('lotteryDetails.wonTitle') }} &#127881;</h1>
         </template>
@@ -16,13 +16,10 @@
     </section>
 
     <div class="wrapper content">
-      <!-- Redundant once won — the hero above already announces "YOU WON
-           THE LOTTERY / Congratulations!" in full, so this badge only adds
-           value for the other three (non-won) statuses, which have no other
-           status indicator on the page. -->
-      <span v-if="entry.status !== 'won'" class="status-badge" :class="`status-badge--${entry.status}`">{{ statusLabel }}</span>
+      <!-- Not shown while a win holds: the hero already announces it. -->
+      <span v-if="!winHolds" class="status-badge" :class="`status-badge--${win || entry.status}`">{{ statusLabel }}</span>
 
-      <p class="won-note" v-if="entry.status === 'won'">{{ $t(ticketPaid ? 'lotteryDetails.wonPaidNote' : 'lotteryDetails.wonNote', { title: concertTitle }) }}</p>
+      <p class="won-note" v-if="win">{{ $t(WIN_NOTES[win], { title: concertTitle }) }}</p>
 
       <div class="info-table" v-if="context">
         <div class="info-row">
@@ -44,8 +41,8 @@
       <p class="loading-note" v-else-if="loadingContext">{{ $t('common.loading') }}</p>
 
       <div class="cta-row">
-        <router-link v-if="entry.status === 'won' && winningTicket && !ticketPaid" :to="`/history/lottery/${entry.id}/pay`" class="cta-btn cta-btn--pay">{{ $t('lotteryDetails.payNow') }}</router-link>
-        <router-link v-if="ticketPaid" :to="`/history/tickets/${winningTicket.id}`" class="cta-btn cta-btn--pay">{{ $t('lotteryDetails.viewTicket') }}</router-link>
+        <router-link v-if="win === 'unpaid' && winningTicket" :to="`/history/lottery/${entry.id}/pay`" class="cta-btn cta-btn--pay">{{ $t('lotteryDetails.payNow') }}</router-link>
+        <router-link v-if="win === 'paid' && winningTicket" :to="`/history/tickets/${winningTicket.id}`" class="cta-btn cta-btn--pay">{{ $t('lotteryDetails.viewTicket') }}</router-link>
         <router-link v-if="entry.status === 'pending' && context &amp;&amp; context.concert" :to="`/events/${context.concert.id}/lottery`" class="cta-btn">{{ $t('lotteryDetails.editPreferences') }}</router-link>
         <router-link v-if="context &amp;&amp; context.concert" :to="`/events/${context.concert.id}`" class="cta-btn">{{ $t('lotteryDetails.viewEvent') }}</router-link>
       </div>
@@ -58,15 +55,28 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { parseISO } from 'date-fns'
 
 import { useLotteryEntriesStore } from '@/store/events/lotteryEntries'
+import type { LotteryEntryContext } from '@/store/events/lotteryEntries'
 import { useTicketsStore } from '@/store/events/tickets'
+import type { LotteryEntry, Ticket } from '@/types/api'
 import { formatDate } from '@/utils/format'
 import { tierLabel } from '@/utils/labels'
+import { winState } from '@/utils/lotteryWin'
+import type { WinState } from '@/utils/lotteryWin'
 
-export default {
+const WIN_NOTES: Record<WinState, string> = {
+  unpaid: 'lotteryDetails.wonNote',
+  paid: 'lotteryDetails.wonPaidNote',
+  expired: 'errors.payment_deadline_passed',
+  cancelled: 'lotteryDetails.wonCancelledNote'
+}
+
+export default defineComponent({
   name: 'LotteryResultDetailsPage',
 
   props: {
@@ -77,7 +87,8 @@ export default {
     return {
       loading: true,
       loadingContext: false,
-      context: null
+      context: null as LotteryEntryContext | null,
+      WIN_NOTES
     }
   },
 
@@ -85,34 +96,36 @@ export default {
     lotteryEntriesStore () {
       return useLotteryEntriesStore()
     },
-    entry () {
+    entry (): LotteryEntry | undefined {
       return this.lotteryEntriesStore.byId(this.id)
     },
-    winningTicket () {
-      return this.entry ? useTicketsStore().byLotteryEntryId(this.entry.id) : null
+    winningTicket (): Ticket | undefined {
+      return this.entry && useTicketsStore().byLotteryEntryId(this.entry.id)
     },
-    // A won entry's ticket only stays "pending_payment" until the fan pays
-    // for it (LotteryPaymentPage.vue) — the pay CTA below must stop
-    // offering to pay for it again once that's already happened, since a
-    // second POST /tickets/{id}/checkout would just 400 (TicketNotPayableError).
-    ticketPaid () {
-      return !!this.winningTicket && this.winningTicket.status === 'paid'
+    // null for an entry that didn't win. Only an unpaid win can be paid for;
+    // the server refuses any other (ticket_not_payable).
+    win (): WinState | null {
+      return this.entry?.status === 'won' ? winState(this.winningTicket) : null
     },
-    statusLabel () {
+    winHolds (): boolean {
+      return this.win === 'unpaid' || this.win === 'paid'
+    },
+    statusLabel (): string {
       if (!this.entry) return ''
-      if (this.entry.status === 'won') return this.$t('lotteryDetails.statusWon')
+      if (this.win === 'cancelled') return this.$t('lotteryDetails.statusCancelled')
+      if (this.win === 'expired') return this.$t('lotteryDetails.statusExpired')
       if (this.entry.status === 'lost') return this.$t('lotteryDetails.statusLost')
       if (this.entry.status === 'expired') return this.$t('lotteryDetails.statusExpired')
       return this.$t('lotteryDetails.statusPending')
     },
-    tierLabel () {
+    tierLabel (): string {
       if (!this.context) return ''
       return tierLabel(this.context.ticketType.tier)
     },
-    concertTitle () {
+    concertTitle (): string {
       return this.context && this.context.concert ? this.context.concert.title : ''
     },
-    tierAndConcertLabel () {
+    tierAndConcertLabel (): string {
       if (!this.context) return this.$t('lotteryDetails.title')
       return `${this.tierLabel} · ${this.concertTitle}`
     }
@@ -121,7 +134,7 @@ export default {
   watch: {
     entry: {
       immediate: true,
-      async handler (entry) {
+      async handler (entry: LotteryEntry | undefined) {
         if (!entry) return
         this.loadingContext = true
         try {
@@ -142,11 +155,11 @@ export default {
   },
 
   methods: {
-    formatTimestamp (timestamp) {
+    formatTimestamp (timestamp: string): string {
       return formatDate(parseISO(timestamp), 'MMM d, yyyy · h:mm a')
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>
@@ -231,22 +244,15 @@ export default {
     color: #2a6fa8;
   }
 
-  &--won {
-    background: #e6f7ef;
-    color: #147a52;
-  }
-
   &--lost,
-  &--expired {
+  &--expired,
+  &--cancelled {
     background: $color-gray-50;
     color: $color-gray-500;
   }
 }
 
 .won-note {
-  // No longer hugging a status badge above it — that badge is hidden for
-  // "won" (the hero already announces it), so this is the first thing in
-  // .content now.
   margin: 0 0 16px;
   font-family: $font-content;
   font-size: 14px;

@@ -19,7 +19,7 @@
             </div>
 
             <div class="line__info">
-              <span class="line__type">{{ line.product.category }}<template v-if="artistFor(line.product)"> &middot; {{ artistFor(line.product).name }}</template></span>
+              <span class="line__type">{{ line.product.category }}<template v-if="artistFor(line.product)"> &middot; {{ artistFor(line.product)?.name }}</template></span>
               <span class="line__title">{{ line.product.name }}</span>
               <span class="line__price">{{ $t('cart.unitPrice', { price: `¥${formatNumber(withTax(line.product.price))}` }) }}</span>
             </div>
@@ -66,15 +66,18 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { useCartStore } from '@/store/store/cart'
 import { useCatalogStore } from '@/store/store/catalog'
+import type { ProductCard } from '@/types/api'
 import { resolveMediaUrl } from '@/utils/media'
 import { formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
 import { redirectIfStaff } from '@/utils/fanOnly'
 
-export default {
+export default defineComponent({
   name: 'CartPage',
 
   computed: {
@@ -107,25 +110,25 @@ export default {
   methods: {
     formatNumber,
     withTax,
-    artistFor (product) {
+    artistFor (product: ProductCard) {
       return this.catalogStore.artistForAlbum(product)
     },
-    colorFor (product) {
+    colorFor (product: ProductCard) {
       return this.catalogStore.colorForRelease(product)
     },
     // One source of truth for a release's cover — see ReleaseCard.vue's
     // coverPhoto for why album.cover_image_url isn't used here anymore.
-    coverFor (product) {
-      return resolveMediaUrl(product.image_url)
+    coverFor (product: ProductCard): string | undefined {
+      return resolveMediaUrl(product.image_url) || undefined
     },
-    updateQty (productId, qty) {
+    updateQty (productId: string, qty: number) {
       this.cart.updateQty(productId, qty).catch(() => {})
     },
-    removeItem (productId) {
+    removeItem (productId: string) {
       this.cart.removeItem(productId).catch(() => {})
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

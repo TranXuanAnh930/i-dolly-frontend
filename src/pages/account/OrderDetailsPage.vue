@@ -51,7 +51,7 @@
                 <span class="line__name">{{ line.name }}</span>
                 <span class="line__qty">&times;{{ line.qty }}</span>
               </span>
-              <span class="line__price">&yen;{{ formatNumber(line.price * line.qty) }}</span>
+              <span class="line__price">&yen;{{ formatNumber(line.lineTotal) }}</span>
             </component>
           </div>
 
@@ -74,14 +74,24 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { parseISO } from 'date-fns'
+import { defineComponent } from 'vue'
 
 import { useCatalogStore } from '@/store/store/catalog'
 import { useOrdersStore } from '@/store/store/orders'
+import type { Order } from '@/types/api'
 import { formatDate, formatNumber } from '@/utils/format'
 
-export default {
+interface OrderLine {
+  productId: string
+  name: string
+  onSale: boolean
+  qty: number
+  lineTotal: number
+}
+
+export default defineComponent({
   name: 'OrderDetailsPage',
 
   props: {
@@ -89,19 +99,21 @@ export default {
   },
 
   computed: {
-    order () {
+    order (): Order | undefined {
       return useOrdersStore().byId(this.orderNumber)
     },
-    loading () {
+    loading (): boolean {
       return useOrdersStore().loading && !this.order
     },
-    statusLabel () {
+    statusLabel (): string {
+      if (!this.order) return ''
       return this.order.status.charAt(0).toUpperCase() + this.order.status.slice(1)
     },
     // "Shipped on {date}"/"Delivered on {date}" for the two states with a
     // meaningful date to show; the other three are just the bare label —
     // "Pending since {date}" reads odd for a status that hasn't happened yet.
-    shippingStatusLine () {
+    shippingStatusLine (): string {
+      if (!this.order) return ''
       const { status, updated_at } = this.order.shippingstatus
       const date = this.formatTimestamp(updated_at)
       if (status === 'shipped') return this.$t('orderDetails.shippedOn', { date })
@@ -114,7 +126,8 @@ export default {
     // only) is just the fallback for an older backend without the field, and
     // decides whether the line can link to a product page: a deactivated
     // product's detail page is a 404, so its line is plain text.
-    orderItems () {
+    orderItems (): OrderLine[] {
+      if (!this.order) return []
       const catalog = useCatalogStore()
       return this.order.items.map(item => {
         const product = catalog.productById(item.product_id)
@@ -123,7 +136,8 @@ export default {
           name: item.product_name || (product ? product.name : this.$t('orderDetails.unknownProduct')),
           onSale: Boolean(product),
           qty: item.quantity,
-          price: item.price
+          // What was charged for the line; adds up to the order total.
+          lineTotal: item.line_total
         }
       })
     }
@@ -139,11 +153,11 @@ export default {
 
   methods: {
     formatNumber,
-    formatTimestamp (timestamp) {
+    formatTimestamp (timestamp: string): string {
       return formatDate(parseISO(timestamp), 'MMM d, yyyy · h:mm a')
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

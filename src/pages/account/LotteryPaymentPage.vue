@@ -3,7 +3,7 @@
     <p class="not-found__title">{{ $t('common.loading') }}</p>
   </div>
 
-  <div v-else-if="!eligible" class="not-found">
+  <div v-else-if="!eligible || !entry" class="not-found">
     <p class="not-found__title">{{ ineligibleMessage }}</p>
     <router-link v-if="entry" :to="`/history/lottery/${entry.id}`" class="not-found__link">&larr; {{ $t('lotteryPayment.backToEntry') }}</router-link>
     <router-link v-else to="/history" class="not-found__link">&larr; {{ $t('lotteryPayment.backToHistory') }}</router-link>
@@ -199,17 +199,22 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { useLotteryEntriesStore } from '@/store/events/lotteryEntries'
+import type { LotteryEntryContext } from '@/store/events/lotteryEntries'
 import { useTicketsStore } from '@/store/events/tickets'
 import { useToastStore } from '@/store/toast'
+import type { ApiError } from '@/services/apiError'
 import { TicketService } from '@/services/events/ticket.service'
 import { PaymentService } from '@/services/payment/payment.service'
+import type { LotteryEntry, Payment, Ticket } from '@/types/api'
 import { formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
 import { tierLabel } from '@/utils/labels'
 
-export default {
+export default defineComponent({
   name: 'LotteryPaymentPage',
 
   props: {
@@ -219,7 +224,7 @@ export default {
   data () {
     return {
       loading: true,
-      context: null,
+      context: null as LotteryEntryContext | null,
       step: 1,
       form: {
         name: '',
@@ -228,15 +233,15 @@ export default {
         cardExpiry: '',
         cardCvc: ''
       },
-      gateway: 'mock',
+      gateway: 'mock' as Payment['payment_gateway'],
       simulateSucc: true,
       paying: false,
       error: '',
       // One key per payment attempt (minted on reaching the confirm step,
       // reused on a retry) — see CheckoutPage.vue for why.
-      idempotencyKey: null,
-      outcome: null,
-      paypalApprovalUrl: null
+      idempotencyKey: null as string | null,
+      outcome: null as 'purchase' | 'declined' | 'redirecting' | null,
+      paypalApprovalUrl: null as string | null
     }
   },
 
@@ -244,13 +249,13 @@ export default {
     lotteryEntriesStore () {
       return useLotteryEntriesStore()
     },
-    entry () {
+    entry (): LotteryEntry | undefined {
       return this.lotteryEntriesStore.byId(this.id)
     },
-    ticket () {
-      return this.entry ? useTicketsStore().byLotteryEntryId(this.entry.id) : null
+    ticket (): Ticket | undefined {
+      return this.entry && useTicketsStore().byLotteryEntryId(this.entry.id)
     },
-    alreadyPaid () {
+    alreadyPaid (): boolean {
       return !!this.ticket && this.ticket.status === 'paid'
     },
     // A won entry whose ticket is still pending_payment — anything else
@@ -261,11 +266,11 @@ export default {
     // — otherwise the declined-outcome screen below would never render,
     // since this computed would flip false the instant that write lands in
     // the store, right before step even advances to 3.
-    eligible () {
+    eligible (): boolean {
       if (this.outcome !== null) return true
       return !!this.entry && this.entry.status === 'won' && !!this.ticket && (this.ticket.status === 'pending_payment' || this.ticket.status === 'paid')
     },
-    ineligibleMessage () {
+    ineligibleMessage (): string {
       // A payment attempt that just failed for a reason that ended
       // eligibility (e.g. payment_deadline_passed) says exactly why.
       if (this.error) return this.error
@@ -274,14 +279,14 @@ export default {
       if (!this.ticket) return this.$t('lotteryPayment.noTicket')
       return this.$t('lotteryPayment.notPayable')
     },
-    tierLabel () {
+    tierLabel (): string {
       if (!this.context) return ''
       return tierLabel(this.context.ticketType.tier)
     },
-    concertTitle () {
+    concertTitle (): string {
       return this.context && this.context.concert ? this.context.concert.title : ''
     },
-    total () {
+    total (): number {
       return this.context ? withTax(this.context.ticketType.price) : 0
     }
   },
@@ -289,7 +294,7 @@ export default {
   watch: {
     entry: {
       immediate: true,
-      async handler (entry) {
+      async handler (entry: LotteryEntry | undefined) {
         if (!entry) return
         this.context = await this.lotteryEntriesStore.resolveContext(entry)
       }
@@ -308,7 +313,7 @@ export default {
 
   methods: {
     formatNumber,
-    stepClass (n) {
+    stepClass (n: number) {
       return { 'is-active': this.step === n, 'is-done': this.step > n }
     },
     reviewPayment () {
@@ -329,7 +334,7 @@ export default {
     // CheckoutPage/TicketPurchasePage, just for a ticket a lottery draw
     // already created rather than a brand-new one.
     async confirmPayment () {
-      if (this.paying) return
+      if (this.paying || !this.ticket || !this.idempotencyKey) return
       this.error = ''
       this.paying = true
 
@@ -342,7 +347,7 @@ export default {
         })
         await this.showPaymentResult(response.data, this.gateway)
       } catch (err) {
-        await this.handlePaymentError(err)
+        await this.handlePaymentError(err as ApiError)
       } finally {
         this.paying = false
       }
@@ -350,7 +355,7 @@ export default {
     // Payment outcomes are 200s (docs/api-spec.md §0): "paid", "cancelled"
     // (declined mock payment — the win is forfeited), or still
     // "pending_payment" after a PayPal checkout (go approve it).
-    async showPaymentResult (ticket, gateway) {
+    async showPaymentResult (ticket: Ticket, gateway: Payment['payment_gateway']) {
       useTicketsStore().add(ticket)
 
       if (gateway === 'paypal' && ticket.status !== 'paid' && ticket.status !== 'cancelled') {
@@ -378,13 +383,13 @@ export default {
         message: this.$t(this.outcome === 'purchase' ? 'lotteryPayment.paidTitle' : 'lotteryPayment.declinedTitle')
       })
     },
-    async handlePaymentError (err) {
+    async handlePaymentError (err: ApiError) {
       const ticketsStore = useTicketsStore()
       // A double submit: the first request already settled this ticket —
       // re-read it and show where it stands, not an error.
       if (err.code === 'duplicate_idempotency_key') {
         await ticketsStore.fetchAll({ force: true })
-        const current = this.entry ? ticketsStore.byLotteryEntryId(this.entry.id) : null
+        const current = this.entry && ticketsStore.byLotteryEntryId(this.entry.id)
         if (current) {
           await this.showPaymentResult(current, this.gateway)
           return
@@ -401,7 +406,7 @@ export default {
       this.error = err.message
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

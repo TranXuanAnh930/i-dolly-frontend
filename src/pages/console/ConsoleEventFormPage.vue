@@ -313,7 +313,7 @@ export default {
     },
     // Owned by the store, not this page, so the state survives navigating
     // between here and the console events table mid-draw — see store/events/
-    // lotteryDraw.js for how the outcome is actually detected.
+    // lotteryDraw.ts for how the outcome is actually detected.
     drawInProgress () {
       return useLotteryDrawStore().isDrawing(this.id)
     },
@@ -858,7 +858,7 @@ export default {
 }
 
 // Per-field API errors (422 fieldErrors, invalid_image) — see
-// mixins/apiFormErrors.js.
+// mixins/apiFormErrors.ts.
 .field__error {
   font-family: $font-content;
   font-size: 12px;
