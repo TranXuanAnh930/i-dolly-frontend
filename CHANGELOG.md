@@ -16,8 +16,10 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 - **Added — TypeScript, phase 1** (`docs/plans/typescript.md`). API types are generated from the
   backend's OpenAPI schema (`npm run gen:api` → `src/types/api.gen.ts`); the service plumbing, the
   order, cart, payment, products and analytics services, and the helpers in `utils/` are now strict
-  TypeScript. `npm run typecheck` (`vue-tsc`) runs in CI. Everything else stays JavaScript for now. No
-  change in behavior.
+  TypeScript. Those services call routes through the schema, so a renamed route or a changed response
+  model fails `npm run typecheck` (`vue-tsc`, in CI). Everything else stays JavaScript for now.
+- **Fixed — a failed address load in account settings** showed a raw JavaScript error instead of the
+  translated message.
 - **License notice restored.** `LICENSE` again carries the MIT notice of beauty-vuejs-boilerplate
   (Oleksandr Zmiievets), which this project was forked from and which was removed during the I-Dolly
   rebrand; the I-Dolly code is source-available for review, not licensed for reuse.

@@ -1,6 +1,6 @@
-import qs from 'qs'
 import type { AxiosError, AxiosInstance, AxiosResponse } from 'axios'
 import { assert } from '@/core'
+import type { Method, ResponseOf, RouteOptions, RouteWith } from '@/types/api'
 
 import { createHttp } from './http.init'
 import type { HttpOptions } from './http.init'
@@ -51,7 +51,7 @@ async function _sendStaffRequest<T> (send: Send<T>, attempt = { refreshed: false
     }
     if (status !== 401 && status !== 403) throw error
 
-    // dynamic import for the same module-cycle reason as http.init.js
+    // dynamic import for the same module-cycle reason as http.init.ts
     const { AuthService } = await import('@/services/auth/auth.service')
     // other_company: the account may do this, just not to another company's record, so there's
     // nothing about it to reload.
@@ -78,6 +78,12 @@ async function _sendStaffRequest<T> (send: Send<T>, attempt = { refreshed: false
     error.redirected = true
     throw error
   }
+}
+
+// '/order/{order_id}/ship' + { order_id: 'a' } → 'order/a/ship'. No leading slash, like every
+// other service URL (axios joins it to the base URL).
+function _fillPath (route: string, params: Record<string, string> = {}): string {
+  return route.slice(1).replace(/\{(\w+)\}/g, (_match, name: string) => encodeURIComponent(String(params[name])))
 }
 
 export class BaseService {
@@ -108,9 +114,23 @@ export class BaseService {
     }
   }
 
-  static querystring (obj: Params): string {
-    return qs.stringify(obj, {
-      encode: false
+  /**
+   * Sends a request to a route of the generated API schema. The route decides the response type
+   * and which path params, query and body are required, so a route the backend renames, or whose
+   * model changes, fails the type check here once the types are regenerated. Use it inside
+   * `call` or `sendStaff`.
+   */
+  static route<M extends Method, P extends RouteWith<M>> (
+    method: M, route: P, options: RouteOptions<P, M>
+  ): Promise<AxiosResponse<ResponseOf<P, M>>> {
+    const { auth = false, path, query, body } = options as {
+      auth?: boolean, path?: Record<string, string>, query?: Params, body?: unknown
+    }
+    return this.request({ auth }).request<ResponseOf<P, M>>({
+      method,
+      url: _fillPath(route, path),
+      params: query,
+      data: body
     })
   }
 
@@ -127,41 +147,13 @@ export class BaseService {
    * always means a specific resource is missing).
    */
   static async getAllPublic (): Promise<ResponseWrapper<unknown>> {
-    try {
-      const response = await this.request().get(`${this.entity}/all`)
-      return new ResponseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
-  }
-
-  static async getListPublic (parameters: Params = {}): Promise<ResponseWrapper<{ content: unknown[], total: number }>> {
-    assert.object(parameters)
-
-    const params = { ...parameters }
-
-    try {
-      const response = await this.request().get(`${this.entity}`, { params })
-      const data = {
-        content: response.data.data,
-        total: Number(response.headers['x-total-count'])
-      }
-
-      return new ResponseWrapper(response, data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+    return this.call(() => this.request().get(`${this.entity}/all`))
   }
 
   static async getByIdPublic (id: Id): Promise<ResponseWrapper<unknown>> {
     assert.id(id, { required: true })
 
-    try {
-      const response = await this.request().get(`${this.entity}/${id}`)
-      return new ResponseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+    return this.call(() => this.request().get(`${this.entity}/${id}`))
   }
 
   /**
@@ -198,17 +190,6 @@ export class BaseService {
     }
   }
 
-  static async getById (id: Id): Promise<ResponseWrapper<unknown>> {
-    assert.id(id, { required: true })
-
-    try {
-      const response = await this.request({ auth: true }).get(`${this.entity}/${id}`)
-      return new ResponseWrapper(response, response.data.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
-  }
-
   /**
    * POST {entity}/add — the manager/admin write convention shared by
    * idols, groups, concerts, venues, ticket_types and management_companies
@@ -217,34 +198,19 @@ export class BaseService {
    * entities — idols, products — whose /add endpoint is multipart).
    */
   static async create (data: Params | FormData = {}): Promise<ResponseWrapper<unknown>> {
-    try {
-      const response = await this.request({ auth: true }).post(`${this.entity}/add`, data)
-      return new ResponseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+    return this.call(() => this.request({ auth: true }).post(`${this.entity}/add`, data))
   }
 
   static async update (id: Id, data: Params = {}): Promise<ResponseWrapper<unknown>> {
     assert.id(id, { required: true })
     assert.object(data, { required: true })
 
-    try {
-      const response = await this.request({ auth: true }).put(`${this.entity}/update/${id}`, data)
-      return new ResponseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+    return this.call(() => this.request({ auth: true }).put(`${this.entity}/update/${id}`, data))
   }
 
   static async remove (id: Id): Promise<ResponseWrapper<unknown>> {
     assert.id(id, { required: true })
 
-    try {
-      const response = await this.request({ auth: true }).delete(`${this.entity}/delete/${id}`)
-      return new ResponseWrapper(response, response.data)
-    } catch (error) {
-      throw toApiError(error)
-    }
+    return this.call(() => this.request({ auth: true }).delete(`${this.entity}/delete/${id}`))
   }
 }

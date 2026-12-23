@@ -12,6 +12,6 @@ export class AnalyticsService extends BaseService {
   }
 
   static getConcert (concertId: string): Promise<ResponseWrapper<ConcertAnalytics>> {
-    return this.sendStaff(() => this.request({ auth: true }).get<ConcertAnalytics>(`${this.entity}/concerts/${concertId}`))
+    return this.sendStaff(() => this.route('get', '/analytics/concerts/{concert_id}', { auth: true, path: { concert_id: concertId } }))
   }
 }

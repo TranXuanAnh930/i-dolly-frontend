@@ -37,7 +37,7 @@ npm install
 
 ### Configure
 
-The API base URL comes from the `VITE_API_URL` env var (see [`src/env.js`](src/env.js)); with
+The API base URL comes from the `VITE_API_URL` env var (see [`src/env.ts`](src/env.ts)); with
 nothing set it falls back to `http://localhost:8000`, so local dev needs no configuration as long
 as the backend runs on its default port. To point at a different backend (e.g. a deployed one),
 copy [`.env.example`](.env.example) to `.env.local` and set `VITE_API_URL` there.
@@ -72,12 +72,12 @@ npm run typecheck
 ```
 
 `typecheck` runs `vue-tsc` over the TypeScript files (see `docs/plans/typescript.md`). The API types
-in `src/types/api.gen.ts` are generated from the backend's OpenAPI schema; regenerate them after a
-backend change with the backend running on port 8000, or from a saved schema file:
+in `src/types/api.gen.ts` are generated from the backend's OpenAPI schema. Regenerate them after a
+backend change, naming the schema to read (there is no default, so another app on port 8000 can't
+be picked up by mistake):
 
 ```bash
-npm run gen:api
-API_SCHEMA=./openapi.json npm run gen:api
+API_SCHEMA=http://localhost:8000/openapi.json npm run gen:api
 ```
 
 ### Docker
@@ -141,11 +141,12 @@ src/
 ├── plugins/           App-wide plugin registration (event bus via mitt)
 ├── router/            Router instance, routes and navigation middlewares
 ├── scss/              Global styles, variables and mixins
-├── services/          API access layer — one *.service.js per backend resource, all extending
+├── services/          API access layer — one *.service.(js|ts) per backend resource, all extending
 │                      BaseService, grouped into the same feature-area subfolders as pages/
 ├── store/             Pinia stores, one per domain concern, same feature-area subfolders
+├── types/             API types generated from the backend's OpenAPI schema, and their names
 ├── utils/             Stateless helper functions (format, tax, notification, palette, ...)
-├── env.js             Runtime environment config (API URL, domain title)
+├── env.ts             Runtime environment config (API URL, domain title)
 └── main.js            App entry point
 ```
 
@@ -182,13 +183,13 @@ rules the frontend enforces or mirrors — see [`docs/business_logic.md`](docs/b
 ### Services
 
 API calls are grouped into one class per resource in `src/services/`, all extending
-`base.service.js`. Like `pages/`, they're organized into the same feature-area subfolders:
+`base.service.ts`. Like `pages/`, they're organized into the same feature-area subfolders:
 `auth/` (auth, users), `events/` (concerts, venues, ticketTypes, lottery, directSaleCampaign,
 ticket), `members/` (idols, groups, idolColors, companies), `store/` (products, albumDetails,
 cart, order), `payment/` (payment), `account/` (notification, shippingAddresses) — with
-`base.service.js`, `http.init.js` and `util.js` staying top-level as shared plumbing. `http.init.js`
-sets up the shared Axios instance; `auth.service.js` handles login/refresh; `util.js` provides the
-`ResponseWrapper`/`ErrorWrapper` helpers used across every service.
+`base.service.ts`, `http.init.ts` and `util.ts` staying top-level as shared plumbing. `http.init.ts`
+sets up the shared Axios instance; `auth.service.js` handles login/refresh; `util.ts` provides the
+`ResponseWrapper` every call resolves to, and `apiError.ts` the `ApiError` every failure becomes.
 
 ### Store
 

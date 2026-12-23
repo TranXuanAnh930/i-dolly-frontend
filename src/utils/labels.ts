@@ -1,7 +1,7 @@
 import i18n from '@/i18n'
 
 // Backend enum values → translated display labels. Reads i18n.global fresh on
-// every call (like utils/format.js), so a LanguageSwitcher change re-renders
+// every call (like utils/format.ts), so a LanguageSwitcher change re-renders
 // them. Anything outside the known vocabulary falls back to the raw value
 // rather than showing an i18n key path.
 

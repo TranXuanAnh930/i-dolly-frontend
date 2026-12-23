@@ -18,17 +18,17 @@ export class CartService extends BaseService {
   // rather than erroring — this doubles as the only way to increase a
   // line's quantity, since there's no separate "update quantity" endpoint.
   static add (productId: string, quantity = 1): Promise<ResponseWrapper<unknown>> {
-    return this.call(() => this.request({ auth: true }).post<unknown>(`${this.entity}/add_cart`, { product_id: productId, quantity }))
+    return this.call(() => this.route('post', '/cart/add_cart', { auth: true, body: { product_id: productId, quantity } }))
   }
 
   // An empty cart is 200 {"items": [], "total_price": 0}, not an error.
   static fetch (): Promise<ResponseWrapper<CartDetail>> {
-    return this.call(() => this.request({ auth: true }).get<CartDetail>(`${this.entity}/see_cart`))
+    return this.call(() => this.route('get', '/cart/see_cart', { auth: true }))
   }
 
   // Removes the whole line — there's no partial-quantity decrement, only
   // add (increment) and this (remove entirely).
   static override remove (cartId: string): Promise<ResponseWrapper<Schemas['MessageResponse']>> {
-    return this.call(() => this.request({ auth: true }).delete<Schemas['MessageResponse']>(`${this.entity}/delete_cart/${cartId}`))
+    return this.call(() => this.route('delete', '/cart/delete_cart/{cart_id}', { auth: true, path: { cart_id: cartId } }))
   }
 }

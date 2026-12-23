@@ -15,14 +15,14 @@ export class OrderService extends BaseService {
   }
 
   static checkout (data: BodyOf<'/order/checkout', 'post'>): Promise<ResponseWrapper<Order>> {
-    return this.call(() => this.request({ auth: true }).post<Order>(`${this.entity}/checkout`, data))
+    return this.call(() => this.route('post', '/order/checkout', { auth: true, body: data }))
   }
 
   // GET /order/fetch_placed_order — every order this fan has ever placed
   // (each with items/shippingstatus/shippingaddress already populated, same
   // as checkout's response). 200 [] on no orders yet.
   static fetchAll (): Promise<ResponseWrapper<Order[]>> {
-    return this.call(() => this.request({ auth: true }).get<Order[]>(`${this.entity}/fetch_placed_order`))
+    return this.call(() => this.route('get', '/order/fetch_placed_order', { auth: true }))
   }
 
   // GET /order/manager-orders-page — manager/admin only. Paginated
@@ -33,9 +33,8 @@ export class OrderService extends BaseService {
   // server-side for an admin (a manager is always scoped to their own
   // company_id regardless of what's passed).
   static getManagerOrdersPage ({ companyId, page = 1, limit = 10 }: { companyId?: string, page?: number, limit?: number } = {}): Promise<ResponseWrapper<ManagerOrdersPage>> {
-    const params: Record<string, string | number> = { page, limit }
-    if (companyId) params.company_id = companyId
-    return this.call(() => this.request({ auth: true }).get<ManagerOrdersPage>(`${this.entity}/manager-orders-page`, { params }))
+    const query = companyId ? { page, limit, company_id: companyId } : { page, limit }
+    return this.call(() => this.route('get', '/order/manager-orders-page', { auth: true, query }))
   }
 
   // PATCH /order/{id}/ship — manager/admin only, no request body. One
@@ -45,6 +44,6 @@ export class OrderService extends BaseService {
   // Returns the full updated Order; callers patch their own row's
   // shippingstatus straight from the response rather than refetching.
   static ship (orderId: string): Promise<ResponseWrapper<Order>> {
-    return this.call(() => this.request({ auth: true }).patch<Order>(`${this.entity}/${orderId}/ship`))
+    return this.call(() => this.route('patch', '/order/{order_id}/ship', { auth: true, path: { order_id: orderId } }))
   }
 }

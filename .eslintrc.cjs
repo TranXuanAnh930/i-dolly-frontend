@@ -11,6 +11,8 @@ module.exports = {
     'plugin:vue/vue3-essential'
   ],
   parserOptions: {
+    // Which parser vue-eslint-parser uses for a component's <script> and <script lang="ts">.
+    parser: { js: 'espree', ts: '@typescript-eslint/parser', '<template>': 'espree' },
     ecmaVersion: 'latest',
     sourceType: 'module'
   },

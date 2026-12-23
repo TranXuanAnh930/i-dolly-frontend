@@ -91,7 +91,7 @@ export default {
     return {
       orders: [],
       // Total matching rows across all pages, from the response's count; null
-      // when the backend didn't send one (see utils/pagination.js).
+      // when the backend didn't send one (see utils/pagination.ts).
       total: null,
       page: 1,
       limit: PAGE_SIZE,

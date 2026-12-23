@@ -12,7 +12,7 @@ export default {
     }
   },
   methods: {
-    // Whether the signed-in account holds `permission` (utils/permissions.js).
+    // Whether the signed-in account holds `permission` (utils/permissions.ts).
     $can (permission) {
       return can(useUserStore().currentUser, permission)
     }
