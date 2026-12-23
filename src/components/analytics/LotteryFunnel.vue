@@ -13,25 +13,30 @@
   </ol>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { PropType } from 'vue'
+
+import type { Schemas } from '@/types/api'
 import { funnelStages, percent } from '@/utils/analytics'
+import type { FunnelStage } from '@/utils/analytics'
 import { formatNumber } from '@/utils/format'
 
 // Entries → wins → paid wins, each bar's length against the entries, labeled
 // with its count and its share of the stage before. One hue, lighter by stage.
-export default {
+export default defineComponent({
   name: 'LotteryFunnel',
 
   props: {
     // the `lottery` object of GET /analytics/concerts/{id}
-    lottery: { type: Object, required: true }
+    lottery: { type: Object as PropType<Schemas['LotteryFunnel']>, required: true }
   },
 
   computed: {
-    stages () {
+    stages (): FunnelStage[] {
       return funnelStages(this.lottery)
     },
-    max () {
+    max (): number {
       return Math.max(1, ...this.stages.map(stage => stage.value))
     }
   },
@@ -39,12 +44,12 @@ export default {
   methods: {
     formatNumber,
     percent,
-    barWidth (value) {
+    barWidth (value: number): string {
       // Room is kept right of the longest bar for its label.
       return `${(value / this.max) * 70}%`
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

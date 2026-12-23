@@ -62,6 +62,9 @@ SQL and Redis commands then run on this machine (`psql`, `redis-cli`) instead of
   in the database and the owner draws, the winner pays; it then waits for the worker's ETL (up to
   2.5 minutes) and checks the numbers in `GET /analytics/concerts/{id}` and on the analytics page
   (owner from the events table, admin), and that another company's owner gets `other_company`.
+- `ticket-purchase.live.spec.js` creates its own Nova event the same way and goes through the pages a
+  fan pays on, in the browser: a direct purchase, a declined one, and a lottery entry that is made,
+  drawn and paid.
 
 ## Known gaps
 

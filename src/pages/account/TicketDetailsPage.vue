@@ -49,16 +49,19 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { parseISO } from 'date-fns'
 
 import { useTicketsStore } from '@/store/events/tickets'
 import { useConcertsStore } from '@/store/events/concerts'
+import type { Concert, Ticket } from '@/types/api'
 import { formatDate, formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
 import { tierLabel } from '@/utils/labels'
 
-export default {
+export default defineComponent({
   name: 'TicketDetailsPage',
 
   props: {
@@ -81,20 +84,19 @@ export default {
     // The route param is named orderNumber for consistency with
     // order-details/lottery-details, but carries the ticket's real id —
     // same convention CheckoutPage uses when it links here.
-    ticket () {
+    ticket (): Ticket | undefined {
       return this.ticketsStore.byId(this.orderNumber)
     },
-    concert () {
+    concert (): Concert | null {
       return this.ticket ? this.concertsStore.concertById(this.ticket.ticket_type.concert_id) : null
     },
-    tierLabel () {
-      const tier = this.ticket && this.ticket.ticket_type.tier
-      return tierLabel(tier)
+    tierLabel (): string {
+      return tierLabel(this.ticket?.ticket_type.tier)
     },
-    total () {
+    total (): number {
       return this.ticket ? withTax(this.ticket.ticket_type.price) : 0
     },
-    statusLabel () {
+    statusLabel (): string {
       if (!this.ticket) return ''
       const key = this.ticket.status.split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')
       return this.$t(`ticketDetails.status${key}`)
@@ -105,11 +107,8 @@ export default {
     // The concert can only be resolved once the ticket is loaded (its id comes
     // off ticket.ticket_type), so this chains rather than running alongside —
     // one concert by id, not the whole table.
-    Promise.all([this.ticketsStore.fetchAll()])
-      .then(() => {
-        const concertId = this.ticket && this.ticket.ticket_type.concert_id
-        if (concertId) return this.concertsStore.ensureConcert(concertId)
-      })
+    this.ticketsStore.fetchAll()
+      .then(() => this.concertsStore.ensureConcert(this.ticket?.ticket_type.concert_id))
       .finally(() => {
         this.loading = false
       })
@@ -117,11 +116,11 @@ export default {
 
   methods: {
     formatNumber,
-    formatTimestamp (timestamp) {
+    formatTimestamp (timestamp: string): string {
       return formatDate(parseISO(timestamp), 'MMM d, yyyy · h:mm a')
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

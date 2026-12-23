@@ -45,7 +45,7 @@
 
       <div class="cta-row">
         <router-link v-if="entry.status === 'won' && winningTicket && !ticketPaid" :to="`/history/lottery/${entry.id}/pay`" class="cta-btn cta-btn--pay">{{ $t('lotteryDetails.payNow') }}</router-link>
-        <router-link v-if="ticketPaid" :to="`/history/tickets/${winningTicket.id}`" class="cta-btn cta-btn--pay">{{ $t('lotteryDetails.viewTicket') }}</router-link>
+        <router-link v-if="ticketPaid && winningTicket" :to="`/history/tickets/${winningTicket.id}`" class="cta-btn cta-btn--pay">{{ $t('lotteryDetails.viewTicket') }}</router-link>
         <router-link v-if="entry.status === 'pending' && context &amp;&amp; context.concert" :to="`/events/${context.concert.id}/lottery`" class="cta-btn">{{ $t('lotteryDetails.editPreferences') }}</router-link>
         <router-link v-if="context &amp;&amp; context.concert" :to="`/events/${context.concert.id}`" class="cta-btn">{{ $t('lotteryDetails.viewEvent') }}</router-link>
       </div>
@@ -58,15 +58,19 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { parseISO } from 'date-fns'
 
 import { useLotteryEntriesStore } from '@/store/events/lotteryEntries'
+import type { LotteryEntryContext } from '@/store/events/lotteryEntries'
 import { useTicketsStore } from '@/store/events/tickets'
+import type { LotteryEntry, Ticket } from '@/types/api'
 import { formatDate } from '@/utils/format'
 import { tierLabel } from '@/utils/labels'
 
-export default {
+export default defineComponent({
   name: 'LotteryResultDetailsPage',
 
   props: {
@@ -77,7 +81,7 @@ export default {
     return {
       loading: true,
       loadingContext: false,
-      context: null
+      context: null as LotteryEntryContext | null
     }
   },
 
@@ -85,34 +89,34 @@ export default {
     lotteryEntriesStore () {
       return useLotteryEntriesStore()
     },
-    entry () {
+    entry (): LotteryEntry | undefined {
       return this.lotteryEntriesStore.byId(this.id)
     },
-    winningTicket () {
-      return this.entry ? useTicketsStore().byLotteryEntryId(this.entry.id) : null
+    winningTicket (): Ticket | undefined {
+      return this.entry && useTicketsStore().byLotteryEntryId(this.entry.id)
     },
     // A won entry's ticket only stays "pending_payment" until the fan pays
     // for it (LotteryPaymentPage.vue) — the pay CTA below must stop
     // offering to pay for it again once that's already happened, since a
     // second POST /tickets/{id}/checkout would just 400 (TicketNotPayableError).
-    ticketPaid () {
+    ticketPaid (): boolean {
       return !!this.winningTicket && this.winningTicket.status === 'paid'
     },
-    statusLabel () {
+    statusLabel (): string {
       if (!this.entry) return ''
       if (this.entry.status === 'won') return this.$t('lotteryDetails.statusWon')
       if (this.entry.status === 'lost') return this.$t('lotteryDetails.statusLost')
       if (this.entry.status === 'expired') return this.$t('lotteryDetails.statusExpired')
       return this.$t('lotteryDetails.statusPending')
     },
-    tierLabel () {
+    tierLabel (): string {
       if (!this.context) return ''
       return tierLabel(this.context.ticketType.tier)
     },
-    concertTitle () {
+    concertTitle (): string {
       return this.context && this.context.concert ? this.context.concert.title : ''
     },
-    tierAndConcertLabel () {
+    tierAndConcertLabel (): string {
       if (!this.context) return this.$t('lotteryDetails.title')
       return `${this.tierLabel} · ${this.concertTitle}`
     }
@@ -121,7 +125,7 @@ export default {
   watch: {
     entry: {
       immediate: true,
-      async handler (entry) {
+      async handler (entry: LotteryEntry | undefined) {
         if (!entry) return
         this.loadingContext = true
         try {
@@ -142,11 +146,11 @@ export default {
   },
 
   methods: {
-    formatTimestamp (timestamp) {
+    formatTimestamp (timestamp: string): string {
       return formatDate(parseISO(timestamp), 'MMM d, yyyy · h:mm a')
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

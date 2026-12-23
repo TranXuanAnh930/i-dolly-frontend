@@ -14,10 +14,13 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { PaymentService } from '@/services/payment/payment.service'
 import { useOrdersStore } from '@/store/store/orders'
 import { useTicketsStore } from '@/store/events/tickets'
+import { queryText } from '@/utils/query'
 
 // Lands here when the fan backs out on PayPal's own approval page instead
 // of finishing (docs/api-spec.md §6 steps 6-7). Tells the backend to cancel
@@ -26,15 +29,15 @@ import { useTicketsStore } from '@/store/events/tickets'
 // call returns: a 404 means the checkout was already resolved (a reload,
 // or a later checkout in another tab), and a network error still leaves
 // nothing charged.
-export default {
+export default defineComponent({
   name: 'PaypalCancelPage',
 
   async created () {
-    const pgOrderId = this.$route.query.token
+    const pgOrderId = queryText(this.$route.query.token)
     if (!pgOrderId) return
     try {
       await PaymentService.cancelPaypal(pgOrderId)
-    } catch (error) {
+    } catch {
       // 404 = already resolved; anything else is non-fatal here, see above.
     }
     // The orders/tickets stores are a once-per-session cache that may hold
@@ -44,7 +47,7 @@ export default {
     const stores = [useOrdersStore(), useTicketsStore()]
     await Promise.all(stores.filter(store => store.loaded).map(store => store.fetchAll({ force: true })))
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

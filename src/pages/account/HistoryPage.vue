@@ -18,7 +18,7 @@
           <router-link
             v-for="item in items"
             :key="item.id"
-            :to="item.to || '#'"
+            :to="item.to"
             class="item">
             <span class="item__icon" :class="`item__icon--${item.type}`">
               <svg v-if="item.type === 'order'" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -39,10 +39,10 @@
 
             <span class="item__body">
               <span class="item__top">
-                <span class="item__title">{{ notificationTitle(item) }}</span>
+                <span class="item__title">{{ $t(item.titleKey) }}</span>
                 <span class="item__time">{{ formatTimestamp(item.timestamp) }}</span>
               </span>
-              <span class="item__message">{{ notificationMessage(item) }}</span>
+              <span class="item__message">{{ $t(item.messageKey, item.messageParams) }}</span>
             </span>
           </router-link>
         </div>
@@ -56,22 +56,57 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { parseISO } from 'date-fns'
 
 import { useOrdersStore } from '@/store/store/orders'
 import { useTicketsStore } from '@/store/events/tickets'
 import { useLotteryEntriesStore } from '@/store/events/lotteryEntries'
+import type { LotteryEntryContext } from '@/store/events/lotteryEntries'
+import type { LotteryEntry, Order, Ticket } from '@/types/api'
 import { formatDate, formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
 import { tierLabel } from '@/utils/labels'
 
-export default {
+interface HistoryItem {
+  id: string
+  type: 'order' | 'ticket' | 'lottery-won' | 'lottery-lost' | 'lottery-pending'
+  timestamp: string
+  to: string
+  titleKey: string
+  messageKey: string
+  messageParams: Record<string, string>
+}
+
+// The `history.*Title` / `history.*Message` texts each status reads as.
+const ORDER_TEXT: Record<Order['status'], string> = {
+  pending: 'orderPending',
+  confirmed: 'orderPlaced',
+  cancelled: 'orderCancelled'
+}
+const TICKET_TEXT: Record<Ticket['status'], string> = {
+  reserved: 'ticketPurchased',
+  pending_payment: 'ticketPending',
+  paid: 'ticketPurchased',
+  used: 'ticketPurchased',
+  cancelled: 'ticketCancelled',
+  expired: 'ticketExpired'
+}
+const LOTTERY_OUTCOME: Record<LotteryEntry['status'], { type: HistoryItem['type'], text: string }> = {
+  pending: { type: 'lottery-pending', text: 'lotteryPending' },
+  won: { type: 'lottery-won', text: 'lotteryWon' },
+  lost: { type: 'lottery-lost', text: 'lotteryLost' },
+  expired: { type: 'lottery-lost', text: 'lotteryLost' }
+}
+
+export default defineComponent({
   name: 'HistoryPage',
 
   data () {
     return {
-      lotteryContexts: {}
+      lotteryContexts: {} as Record<string, LotteryEntryContext | null>
     }
   },
 
@@ -84,7 +119,7 @@ export default {
 
     const lotteryEntriesStore = useLotteryEntriesStore()
     await lotteryEntriesStore.fetchAll()
-    const contexts = {}
+    const contexts: Record<string, LotteryEntryContext | null> = {}
     await Promise.all(lotteryEntriesStore.items.map(async entry => {
       contexts[entry.id] = await lotteryEntriesStore.resolveContext(entry)
     }))
@@ -92,65 +127,57 @@ export default {
   },
 
   computed: {
-    // Real orders come from the backend (see ordersStore) while lottery
-    // entries are still client-only (no backend for those yet) — mapped to
-    // the same shape the list/icons below already render, then merged with
-    // ticketItems and the notification store's entries and re-sorted.
-    orderItems () {
-      // A "pending" order only exists for a paypal checkout that hasn't been
-      // approved/captured yet (docs/api-spec.md §6) — the mock gateway never
-      // leaves an order in this state, so this used to be an unreachable
-      // third case.
+    // A "pending" order only exists for a paypal checkout that hasn't been
+    // approved/captured yet (docs/api-spec.md §6).
+    orderItems (): HistoryItem[] {
       return useOrdersStore().sorted.map(order => ({
         id: `order-${order.id}`,
         type: 'order',
         timestamp: order.created_at,
         to: `/history/orders/${order.id}`,
-        titleKey: order.status === 'cancelled' ? 'history.orderCancelledTitle' : order.status === 'pending' ? 'history.orderPendingTitle' : 'history.orderPlacedTitle',
-        messageKey: order.status === 'cancelled' ? 'history.orderCancelledMessage' : order.status === 'pending' ? 'history.orderPendingMessage' : 'history.orderPlacedMessage',
+        titleKey: `history.${ORDER_TEXT[order.status]}Title`,
+        messageKey: `history.${ORDER_TEXT[order.status]}Message`,
         messageParams: { orderNumber: order.id.slice(0, 8), amount: formatNumber(order.total_price) }
       }))
     },
-    // Real tickets from the backend (see ticketsStore) — a still-unpaid
-    // lottery win (status pending_payment) is left out here since the
-    // lotteryItems entry below already covers it with a "pay now" link;
-    // showing both would read as two contradictory entries for one ticket.
-    ticketItems () {
+    // A still-unpaid lottery win is left out: the lotteryItems entry below
+    // already covers it with a "pay now" link. A direct-sale ticket awaiting
+    // PayPal has no such entry, so it's listed. So is an expired win: its
+    // entry stays "won", and only the ticket says the deadline passed.
+    ticketItems (): HistoryItem[] {
       return useTicketsStore().sorted
-        .filter(ticket => ticket.status !== 'pending_payment')
+        .filter(ticket => !(ticket.status === 'pending_payment' && ticket.lottery_entry_id))
         .map(ticket => ({
           id: `ticket-${ticket.id}`,
           type: 'ticket',
           timestamp: ticket.created_at,
           to: `/history/tickets/${ticket.id}`,
-          titleKey: ticket.status === 'cancelled' ? 'history.ticketCancelledTitle' : 'history.ticketPurchasedTitle',
-          messageKey: ticket.status === 'cancelled' ? 'history.ticketCancelledMessage' : 'history.ticketPurchasedMessage',
+          titleKey: `history.${TICKET_TEXT[ticket.status]}Title`,
+          messageKey: `history.${TICKET_TEXT[ticket.status]}Message`,
           messageParams: { orderNumber: ticket.id.slice(0, 8), amount: formatNumber(withTax(ticket.ticket_type.price)) }
         }))
     },
     // Lottery entries come from the real backend too (see lotteryEntries
     // store), but need an async lookup to resolve tier/concert labels —
     // resolved contexts are cached in this.lotteryContexts by created().
-    lotteryItems () {
+    lotteryItems (): HistoryItem[] {
       return useLotteryEntriesStore().sorted
-        .map(entry => {
+        .flatMap((entry): HistoryItem[] => {
           const context = this.lotteryContexts[entry.id]
-          if (!context) return null
+          if (!context) return []
           const tier = tierLabel(context.ticketType.tier)
           const title = context.concert ? context.concert.title : ''
-          const iconType = entry.status === 'won' ? 'lottery-won' : (entry.status === 'lost' || entry.status === 'expired') ? 'lottery-lost' : 'lottery-pending'
-          const outcomeKey = entry.status === 'won' ? 'Won' : (entry.status === 'lost' || entry.status === 'expired') ? 'Lost' : 'Pending'
-          return {
+          const outcome = LOTTERY_OUTCOME[entry.status]
+          return [{
             id: `lottery-${entry.id}`,
-            type: iconType,
+            type: outcome.type,
             timestamp: entry.created_at,
             to: `/history/lottery/${entry.id}`,
-            titleKey: `history.lottery${outcomeKey}Title`,
-            messageKey: `history.lottery${outcomeKey}Message`,
+            titleKey: `history.${outcome.text}Title`,
+            messageKey: `history.${outcome.text}Message`,
             messageParams: { tier, title }
-          }
+          }]
         })
-        .filter(Boolean)
     },
     // Every current notification type (order/ticket/lottery-payment
     // confirmation, lottery result) already has a richer equivalent row
@@ -161,24 +188,18 @@ export default {
     // first time this page ever rendered with a non-empty notification
     // store, and even mapped correctly would just duplicate every entry
     // already listed here under a second, less detailed title/message.
-    items () {
+    items (): HistoryItem[] {
       return [...this.orderItems, ...this.ticketItems, ...this.lotteryItems]
-        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
     }
   },
 
   methods: {
-    formatTimestamp (timestamp) {
+    formatTimestamp (timestamp: string): string {
       return formatDate(parseISO(timestamp), 'MMM d, yyyy · h:mm a')
-    },
-    notificationTitle (item) {
-      return item.titleKey ? this.$t(item.titleKey, item.titleParams || {}) : item.title
-    },
-    notificationMessage (item) {
-      return item.messageKey ? this.$t(item.messageKey, item.messageParams || {}) : item.message
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

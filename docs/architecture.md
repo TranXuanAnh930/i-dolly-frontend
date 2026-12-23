@@ -13,8 +13,8 @@ repo's docs (or the running API itself) are the source of truth, not this one.
 
 - **TypeScript** (`~5.6`), being adopted in phases (`docs/plans/typescript.md`). Everything outside the
   components (services, stores, router, mixins, plugins, i18n, `utils/`) is strict TypeScript, and so
-  are `OrderDetailsPage`, `CheckoutPage` and `ConsoleOrdersPage`. The other `.vue` files are still
-  JavaScript, allowed but not checked (`allowJs`, no `checkJs`), and so are the unit tests. API shapes
+  are the pages that show or take money (cart, checkout, product, orders, tickets, lottery payment,
+  PayPal, console sales and analytics). The other 74 `.vue` files are still JavaScript, allowed but not checked (`allowJs`, no `checkJs`), and so are the unit tests. API shapes
   come from the backend's OpenAPI schema: `src/types/api.gen.ts` is generated from the backend's
   `openapi.json` (`npm run gen:api`) and never edited, and `src/types/api.ts` names the types code uses.
   `src/vue-globals.d.ts` types what the app adds to every component, `src/router/route-meta.d.ts` what

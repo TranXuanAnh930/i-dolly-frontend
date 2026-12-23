@@ -48,29 +48,33 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { PropType } from 'vue'
+
 import { compactNumber, niceTicks, SALE_METHODS } from '@/utils/analytics'
+import type { DayRow, SaleMethod, SalesMetric } from '@/utils/analytics'
 import { formatDate, formatNumber } from '@/utils/format'
 
 const BAR_MAX = 24
 const GAP = 2
 const RADIUS = 4
 
-function localDate (day) {
-  const [y, m, d] = day.split('-').map(Number)
+function localDate (day: string): Date {
+  const [y = 0, m = 0, d = 0] = day.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
 // Tickets or revenue per Japan day, one stacked bar per day: direct sales at
 // the base, lottery wins paid on top. Sized to its container, so its text stays
 // readable on a phone.
-export default {
+export default defineComponent({
   name: 'DailySalesChart',
 
   props: {
     // utils/analytics dailySeries()
-    series: { type: Array, required: true },
-    metric: { type: String, default: 'tickets', validator: value => ['tickets', 'revenue'].includes(value) }
+    series: { type: Array as PropType<DayRow[]>, required: true },
+    metric: { type: String as PropType<SalesMetric>, default: 'tickets', validator: (value: string) => ['tickets', 'revenue'].includes(value) }
   },
 
   data () {
@@ -78,46 +82,46 @@ export default {
       width: 640,
       height: 260,
       margin: { top: 12, right: 8, bottom: 30, left: 56 },
-      active: null,
-      observer: null
+      active: null as number | null,
+      observer: null as ResizeObserver | null
     }
   },
 
   computed: {
-    methods () {
+    methods (): readonly SaleMethod[] {
       return SALE_METHODS
     },
-    plotWidth () {
+    plotWidth (): number {
       return Math.max(0, this.width - this.margin.left - this.margin.right)
     },
-    plotHeight () {
+    plotHeight (): number {
       return this.height - this.margin.top - this.margin.bottom
     },
-    band () {
+    band (): number {
       return this.series.length ? this.plotWidth / this.series.length : this.plotWidth
     },
-    barWidth () {
+    barWidth (): number {
       return Math.max(2, Math.min(BAR_MAX, this.band * 0.7))
     },
-    ticks () {
+    ticks (): number[] {
       return niceTicks(Math.max(0, ...this.series.map(row => row[this.metric])))
     },
-    top () {
-      return this.ticks[this.ticks.length - 1]
+    top (): number {
+      return this.ticks[this.ticks.length - 1] ?? 1
     },
     // About one day label per 64px, always the first and the last.
-    labelEvery () {
+    labelEvery (): number {
       return Math.max(1, Math.ceil(this.series.length / Math.max(1, Math.floor(this.plotWidth / 64))))
     },
-    activeRow () {
-      return this.active === null ? null : this.series[this.active]
+    activeRow (): DayRow | null {
+      return this.active === null ? null : this.series[this.active] ?? null
     },
-    tooltipStyle () {
-      const left = this.bandCenter(this.active)
+    tooltipStyle (): Record<string, string> {
+      const left = this.bandCenter(this.active ?? 0)
       const flip = left > this.width / 2
       return flip ? { right: `${this.width - left + 12}px`, top: `${this.margin.top}px` } : { left: `${left + 12}px`, top: `${this.margin.top}px` }
     },
-    ariaLabel () {
+    ariaLabel (): string {
       return this.$t('eventAnalytics.chartAria', { metric: this.$t(`eventAnalytics.metric.${this.metric}`), days: this.series.length })
     }
   },
@@ -126,7 +130,7 @@ export default {
     this.measure()
     if (typeof ResizeObserver !== 'undefined') {
       this.observer = new ResizeObserver(() => this.measure())
-      this.observer.observe(this.$refs.root)
+      this.observer.observe(this.$refs.root as HTMLElement)
     }
   },
 
@@ -136,18 +140,18 @@ export default {
 
   methods: {
     measure () {
-      const width = this.$refs.root && this.$refs.root.clientWidth
+      const width = (this.$refs.root as HTMLElement | undefined)?.clientWidth
       if (width) this.width = width
     },
-    y (value) {
+    y (value: number): number {
       return this.margin.top + this.plotHeight - (value / this.top) * this.plotHeight
     },
-    bandCenter (index) {
+    bandCenter (index: number): number {
       return this.margin.left + index * this.band + this.band / 2
     },
     // Each non-empty segment from the baseline up, a 2px gap between them; the
     // top one gets the rounded data end.
-    segments (row, index) {
+    segments (row: DayRow, index: number): { method: SaleMethod, d: string }[] {
       const x = this.bandCenter(index) - this.barWidth / 2
       const parts = this.methods.filter(method => row[method][this.metric] > 0)
       let base = this.y(0)
@@ -161,28 +165,28 @@ export default {
         return { method, d: this.barPath(x, y1, this.barWidth, y0 - y1, isTop) }
       })
     },
-    barPath (x, y, w, h, rounded) {
+    barPath (x: number, y: number, w: number, h: number, rounded: boolean): string {
       const r = rounded ? Math.min(RADIUS, w / 2, h) : 0
       return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
     },
-    showDayLabel (index) {
+    showDayLabel (index: number): boolean {
       return index === 0 || index === this.series.length - 1 || (index % this.labelEvery === 0 && this.series.length - 1 - index >= this.labelEvery)
     },
-    dayLabel (day, long = false) {
+    dayLabel (day: string, long = false): string {
       return formatDate(localDate(day), this.$t(long ? 'eventAnalytics.dayFormatLong' : 'eventAnalytics.dayFormat'))
     },
-    axisLabel (value) {
+    axisLabel (value: number): string {
       return this.metric === 'revenue' ? `¥${compactNumber(value)}` : compactNumber(value)
     },
-    valueLabel (value) {
+    valueLabel (value: number): string {
       return this.metric === 'revenue' ? `¥${formatNumber(value)}` : formatNumber(value)
     },
-    rowSummary (row) {
+    rowSummary (row: DayRow): string {
       const parts = this.methods.map(method => `${this.$t(`eventAnalytics.method.${method}`)} ${this.valueLabel(row[method][this.metric])}`)
       return `${this.dayLabel(row.day, true)}: ${parts.join(', ')}`
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

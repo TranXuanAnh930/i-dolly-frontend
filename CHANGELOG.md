@@ -29,6 +29,14 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
   checked against the backend's schema. Removed because nothing uses them any more: `BaseService`'s
   generic `create`/`update`/`remove`/`getAllPublic`/`getByIdPublic`/`getStaffPage`, `core/assert` and
   the `util` dependency. No behaviour change intended; 90 `.vue` files are still JavaScript.
+- **Added — TypeScript, phase 4, second part: the money pages.** Cart, product detail, history, ticket
+  purchase and details, lottery entry, result and payment, PayPal, and the console's sales and
+  analytics pages are strict TypeScript. 74 of 93 `.vue` files are still JavaScript.
+- **Fixed — buying a direct-sale ticket with PayPal** showed "declined" and never opened PayPal: the page
+  waited for the ticket status `pending`, but an unpaid ticket is `pending_payment`. History now lists
+  such a ticket as awaiting PayPal payment.
+- **Fixed — History showed an expired ticket as "Ticket confirmed".** It now says the payment deadline
+  passed.
 - **Fixed — removing a guest's cart item right after signing in**, before the server cart had loaded,
   sent a delete for a row that doesn't exist. It now loads the server's cart.
 - **Fixed — a failed address load in account settings** showed a raw JavaScript error instead of the

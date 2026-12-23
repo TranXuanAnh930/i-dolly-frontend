@@ -88,25 +88,30 @@
   <NotFound v-else/>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+
 import { parseISO } from 'date-fns'
 
+import type { ApiError } from '@/services/apiError'
 import { ProductsService } from '@/services/store/products.service'
 import { useCartStore } from '@/store/store/cart'
 import { useOrdersStore } from '@/store/store/orders'
 import { useToastStore } from '@/store/toast'
+import type { ProductCard } from '@/types/api'
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { resolveMediaUrl } from '@/utils/media'
 import { formatCalendarDate, formatNumber } from '@/utils/format'
 import { categoryLabel } from '@/utils/labels'
 import { stockStatus } from '@/utils/stock'
+import type { StockStatus } from '@/utils/stock'
 import { withTax } from '@/utils/tax'
 import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
 import ReleaseCard from '@/components/ReleaseCard.vue'
 import NotFound from '@/pages/static/NotFound.vue'
 import { setPageTitle } from '@/utils/pageTitle'
 
-export default {
+export default defineComponent({
   name: 'ProductDetailPage',
 
   components: { UiPageLoader, ReleaseCard, NotFound },
@@ -117,64 +122,64 @@ export default {
 
   data () {
     return {
-      product: null,
-      recommendations: [],
+      product: null as ProductCard | null,
+      recommendations: [] as ProductCard[],
       loading: true,
       justAdded: false,
-      qty: 1
+      qty: 1,
+      addedTimer: undefined as ReturnType<typeof setTimeout> | undefined
     }
   },
 
   computed: {
-    artist () {
+    artist (): ProductCard['artist'] {
       return this.product ? this.product.artist : null
     },
     // The artist's real color (only ever set for an idol with one) when
     // resolved, otherwise the same stable palette fallback keyed by the
     // product's own id.
-    color () {
-      if (!this.product) return null
+    color (): { hex: string, text: string } {
       const artistHex = this.artist && this.artist.color_hex
-      const hex = artistHex || paletteColorForId(this.product.id)
+      const hex = artistHex || paletteColorForId(this.product ? this.product.id : '')
       return { hex, text: contrastTextColor(hex) }
     },
     // One source of truth for a release's cover — see ReleaseCard.vue's
     // coverPhoto for why album.cover_image_url isn't used here anymore.
-    coverPhoto () {
+    coverPhoto (): string | null {
       if (!this.product) return null
       return resolveMediaUrl(this.product.image_url)
     },
-    categoryText () {
+    categoryText (): string {
       return this.product ? categoryLabel(this.product.category) : ''
     },
-    metaLine () {
+    metaLine (): string {
       if (!this.product) return ''
-      const album = this.product.album || {}
-      const parts = []
-      if (album.track_count) {
+      const album = this.product.album
+      const parts: string[] = []
+      if (album?.track_count) {
         const key = album.track_count === 1 ? 'store.trackCountOne' : 'store.trackCountOther'
         parts.push(this.$t(key, { count: album.track_count }))
       }
-      if (album.release_date) parts.push(formatCalendarDate(parseISO(album.release_date)))
+      if (album?.release_date) parts.push(formatCalendarDate(parseISO(album.release_date)))
       return parts.join(' · ')
     },
-    formattedPrice () {
+    formattedPrice (): string {
       return this.product ? formatNumber(this.product.price) : ''
     },
-    formattedTaxedPrice () {
+    formattedTaxedPrice (): string {
       return this.product ? formatNumber(withTax(this.product.price)) : ''
     },
-    stockStatus () {
+    stockStatus (): StockStatus {
       return this.product ? stockStatus(this.product.quantity) : 'in'
     },
-    genres () {
+    genres (): ProductCard['genres'] {
       return this.product ? this.product.genres : []
     },
     // null when this product isn't resale-capped, otherwise the max units
     // a fan may ever hold across every order they've placed (see
     // order_service.checkout / product_service._build_product_cards on the
     // backend — this mirrors that exact number, not a separate guess).
-    resaleCap () {
+    resaleCap (): number | null {
       return this.product ? this.product.resale_cap_quantity : null
     },
     // Sum of this product's quantity across every order this fan has ever
@@ -182,36 +187,38 @@ export default {
     // query exactly (order_service.checkout doesn't filter by status
     // either), so this can't be more lenient than what checkout will
     // actually accept.
-    pastPurchasedQty () {
-      if (!this.product) return 0
+    pastPurchasedQty (): number {
+      const product = this.product
+      if (!product) return 0
       return useOrdersStore().items.reduce((sum, order) => {
-        const line = order.items.find(item => item.product_id === this.product.id)
+        const line = order.items.find(item => item.product_id === product.id)
         return sum + (line ? line.quantity : 0)
       }, 0)
     },
     // Already sitting in the cart from a previous visit — counts toward
     // the cap too, since it'll be part of the same line by the time
     // checkout runs.
-    cartQtyForProduct () {
-      if (!this.product) return 0
-      const line = useCartStore().lines.find(l => l.productId === this.product.id)
+    cartQtyForProduct (): number {
+      const product = this.product
+      if (!product) return 0
+      const line = useCartStore().lines.find(l => l.productId === product.id)
       return line ? line.qty : 0
     },
     // How many more units this fan is still allowed to add, combining the
     // resale cap (if any) with remaining stock — whichever is tighter.
-    maxAddable () {
+    maxAddable (): number {
       if (!this.product) return 0
       const stockLimit = this.product.quantity
       if (this.resaleCap === null) return stockLimit
       const capLimit = Math.max(0, this.resaleCap - this.pastPurchasedQty - this.cartQtyForProduct)
       return Math.min(stockLimit, capLimit)
     },
-    capReached () {
+    capReached (): boolean {
       return this.resaleCap !== null && this.maxAddable <= 0
     },
     // Which limit is actually stopping the qty stepper right now, so the
     // error toast on + names the real reason instead of a generic message.
-    capIsBindingLimit () {
+    capIsBindingLimit (): boolean {
       if (!this.product || this.resaleCap === null) return false
       const capLimit = Math.max(0, this.resaleCap - this.pastPurchasedQty - this.cartQtyForProduct)
       return capLimit <= this.product.quantity
@@ -219,7 +226,7 @@ export default {
   },
 
   watch: {
-    product (product) {
+    product (product: ProductCard | null) {
       if (!product) return
       setPageTitle(product.name)
     },
@@ -249,6 +256,7 @@ export default {
     // Silently clamping the stepper at maxAddable leaves the user guessing
     // why + stopped responding — surface why instead of just refusing.
     increaseQty () {
+      if (!this.product) return
       if (this.qty >= this.maxAddable) {
         const message = this.capIsBindingLimit
           ? this.$t('store.resaleCapLimitReached', { count: this.resaleCap })
@@ -271,6 +279,7 @@ export default {
       }
     },
     async addToCart () {
+      if (!this.product) return
       // Defense in depth — the qty stepper already can't be pushed past
       // maxAddable, but re-check here too in case product/order data
       // changed underneath the user (another tab, a slow-loading order
@@ -282,7 +291,8 @@ export default {
       }
       try {
         await useCartStore().addItem(this.product.id, this.qty)
-      } catch (error) {
+      } catch (caught) {
+        const error = caught as ApiError
         useToastStore().add({ type: 'error', message: error.message })
         // 404: the product was deactivated since this page loaded — show
         // the same not-found state a fresh load would.
@@ -295,7 +305,7 @@ export default {
       this.addedTimer = setTimeout(() => { this.justAdded = false }, 1500)
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>
