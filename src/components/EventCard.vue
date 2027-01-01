@@ -8,7 +8,7 @@
         <span class="poster__day">{{ dateDay }}</span>
       </div>
 
-      <StatusBadge class="poster__status" :status="event.status"/>
+      <StatusBadge class="poster__status" :status="status"/>
     </div>
 
     <div class="body">
@@ -29,6 +29,7 @@ import { parseISO } from 'date-fns'
 
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { formatDate, formatNumber } from '@/utils/format'
+import { shownStatus } from '@/utils/concertDate'
 import StatusBadge from './StatusBadge.vue'
 
 export default {
@@ -51,6 +52,9 @@ export default {
     color () {
       const hex = paletteColorForId(this.event.id)
       return { hex, text: contrastTextColor(hex) }
+    },
+    status () {
+      return shownStatus(this.event)
     },
     eventDate () {
       return parseISO(this.event.event_datetime)
