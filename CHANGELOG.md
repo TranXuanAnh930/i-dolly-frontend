@@ -13,6 +13,12 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+## 1.7.1 — 2027-01-01
+
+**Upgrading:** deploy backend 1.7.1 first. No setting is added or changed.
+
+### Past events
+
 - **Changed — upcoming events come first.** The events page and the group page list upcoming events
   soonest first, then past ones in their own section, latest first. Before, an old event stayed at the
   top of the list.
