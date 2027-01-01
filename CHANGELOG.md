@@ -13,6 +13,19 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+## 1.7.1 — 2027-01-01
+
+**Upgrading:** deploy backend 1.7.1 first. No setting is added or changed.
+
+### Past events
+
+- **Changed — upcoming events come first.** The events page and the group page list upcoming events
+  soonest first, then past ones in their own section, latest first. Before, an old event stayed at the
+  top of the list.
+- **Fixed — an event that had started could still look on sale** (`utils/concertDate.ts`). It now shows
+  as completed from its start time, when the backend stops selling (backend 1.7.1).
+- **Added** a message for the backend's new error code, `concert_closed`.
+
 ## 1.7.0 — 2026-12-23
 
 **Upgrading:** needs backend 1.7.0 (the order page reads the new `line_total`). Deploy the backend

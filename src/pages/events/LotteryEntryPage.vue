@@ -132,6 +132,7 @@ import type { Concert, Schemas } from '@/types/api'
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
+import { shownStatus } from '@/utils/concertDate'
 import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
 import { setPageTitle } from '@/utils/pageTitle'
 import { tierLabel } from '@/utils/labels'
@@ -180,7 +181,7 @@ export default defineComponent({
       return { hex, text: contrastTextColor(hex) }
     },
     eligible (): boolean {
-      return !!this.concert && this.concert.status === 'on_sale' && this.lotteryTiers.length > 0
+      return !!this.concert && shownStatus(this.concert) === 'on_sale' && this.lotteryTiers.length > 0
     },
     ineligibleMessage (): string {
       if (!this.concert) return this.$t('ticketPurchase.ineligibleNotFound')

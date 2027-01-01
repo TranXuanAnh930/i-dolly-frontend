@@ -23,19 +23,26 @@
       <template v-else-if="!error">
         <p class="result-count">{{ $t('events.resultCount', { count: filteredEvents.length }) }}</p>
 
-        <div v-if="filteredEvents.length" class="grid">
-          <EventCard v-for="event in filteredEvents" :key="event.id" :event="event"/>
+        <div v-if="sections.upcoming.length" class="grid">
+          <EventCard v-for="event in sections.upcoming" :key="event.id" :event="event"/>
         </div>
 
-        <div v-else-if="!concerts.length" class="empty-state">
+        <div v-else-if="!search.trim()" class="empty-state">
           <p class="empty-state__title">{{ $t('events.noEvents') }}</p>
         </div>
 
-        <div v-else class="empty-state">
+        <div v-else-if="!filteredEvents.length" class="empty-state">
           <p class="empty-state__title">{{ $t('events.noResults') }}</p>
           <p class="empty-state__hint">{{ $t('events.noResultsHint') }}</p>
           <button type="button" class="empty-state__clear" @click="clearFilters">{{ $t('events.clearFilters') }}</button>
         </div>
+
+        <section v-if="sections.past.length" class="past">
+          <h2 class="past__title">{{ $t('events.past') }}</h2>
+          <div class="grid">
+            <EventCard v-for="event in sections.past" :key="event.id" :event="event"/>
+          </div>
+        </section>
       </template>
     </div>
   </div>
@@ -43,6 +50,7 @@
 
 <script>
 import { ConcertsService } from '@/services/events/concerts.service'
+import { splitByDate } from '@/utils/concertDate'
 import EventFilters from '@/components/EventFilters.vue'
 import EventCard from '@/components/EventCard.vue'
 import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
@@ -65,16 +73,15 @@ export default {
     filteredEvents () {
       const query = this.search.trim().toLowerCase()
 
-      let list = this.concerts.filter(event => {
+      return this.concerts.filter(event => {
         if (!query) return true
         const venue = event.venue
         const haystack = `${event.title} ${venue ? venue.name : ''} ${venue ? venue.city : ''}`.toLowerCase()
         return haystack.includes(query)
       })
-
-      list = [...list].sort((a, b) => a.event_datetime.localeCompare(b.event_datetime))
-
-      return list
+    },
+    sections () {
+      return splitByDate(this.filteredEvents)
     }
   },
 
@@ -173,6 +180,18 @@ export default {
   font-size: 13px;
   color: $color-gray-500;
   margin-bottom: 14px;
+}
+
+.past {
+  margin-top: 48px;
+
+  &__title {
+    margin-bottom: 18px;
+    font-family: $font-title;
+    font-weight: 800;
+    font-size: 22px;
+    color: $color-ink;
+  }
 }
 
 .grid {

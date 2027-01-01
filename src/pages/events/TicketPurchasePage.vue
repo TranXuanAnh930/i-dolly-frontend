@@ -260,6 +260,7 @@ import type { Concert, LotteryEntry, Payment, Schemas, Ticket } from '@/types/ap
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { formatDate, formatEventDateTime, formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
+import { shownStatus } from '@/utils/concertDate'
 import VenueSeatMap from '@/components/VenueSeatMap.vue'
 import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
 import { setPageTitle } from '@/utils/pageTitle'
@@ -318,14 +319,17 @@ export default defineComponent({
     availableTicketTypes (): TicketType[] {
       return this.ticketTypes.filter(tier => this.tierOnSale(tier))
     },
+    status (): Concert['status'] | null {
+      return this.concert ? shownStatus(this.concert) : null
+    },
     eligible (): boolean {
-      return !!this.concert && this.concert.status === 'on_sale' && this.availableTicketTypes.length > 0
+      return !!this.concert && this.status === 'on_sale' && this.availableTicketTypes.length > 0
     },
     ineligibleMessage (): string {
       if (!this.concert) return this.$t('ticketPurchase.ineligibleNotFound')
-      if (this.concert.status === 'sold_out') return this.$t('ticketPurchase.ineligibleSoldOut')
-      if (this.concert.status === 'completed') return this.$t('ticketPurchase.ineligibleCompleted')
-      if (this.concert.status === 'cancelled') return this.$t('ticketPurchase.ineligibleCancelled')
+      if (this.status === 'sold_out') return this.$t('ticketPurchase.ineligibleSoldOut')
+      if (this.status === 'completed') return this.$t('ticketPurchase.ineligibleCompleted')
+      if (this.status === 'cancelled') return this.$t('ticketPurchase.ineligibleCancelled')
       if (this.ticketTypes.length && !this.availableTicketTypes.length) return this.$t('ticketPurchase.ineligibleUnavailable')
       return this.$t('ticketPurchase.ineligibleDefault')
     },
