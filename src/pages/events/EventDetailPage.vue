@@ -10,7 +10,7 @@
           <router-link v-for="group in performingGroups" :key="group.id" :to="`/groups/${group.id}`" class="unit-link">
             <UnitPill :unit="unitFor(group)"/>
           </router-link>
-          <StatusBadge :status="concert.status"/>
+          <StatusBadge :status="status"/>
         </div>
 
         <h1 class="hero__title" :style="{ color: color.hex }">{{ concert.title }}</h1>
@@ -166,6 +166,7 @@ import { resolveMediaUrl } from '@/utils/media'
 import { fallbackPortraitFor } from '@/utils/idolPortrait'
 import { formatDate, formatEventDateTime, formatNumber } from '@/utils/format'
 import { withTax } from '@/utils/tax'
+import { shownStatus } from '@/utils/concertDate'
 import UnitPill from '@/components/UnitPill.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import IdolPortrait from '@/components/IdolPortrait.vue'
@@ -207,6 +208,9 @@ export default {
       const hex = this.concert ? paletteColorForId(this.concert.id) : '#cccccc'
       return { hex, text: contrastTextColor(hex) }
     },
+    status () {
+      return this.concert ? shownStatus(this.concert) : null
+    },
     directTicketTypes () {
       return this.ticketTypes.filter(tier => tier.sale_method === 'direct')
     },
@@ -230,14 +234,14 @@ export default {
       return this.ticketTypes.some(tier => this.tierOnSale(tier))
     },
     ctaDisabled () {
-      return !this.concert || this.concert.status !== 'on_sale' || !this.ticketTypes.length || !this.anyTierOnSale || this.hasTicket || this.hasWonLottery
+      return !this.concert || this.status !== 'on_sale' || !this.ticketTypes.length || !this.anyTierOnSale || this.hasTicket || this.hasWonLottery
     },
     ctaLabel () {
       if (!this.concert) return ''
-      if (this.concert.status === 'sold_out') return this.$t('eventDetail.statusSoldOut')
-      if (this.concert.status === 'scheduled') return this.$t('eventDetail.statusComingSoon')
-      if (this.concert.status === 'completed') return this.$t('eventDetail.statusEnded')
-      if (this.concert.status === 'cancelled') return this.$t('eventDetail.statusCancelled')
+      if (this.status === 'sold_out') return this.$t('eventDetail.statusSoldOut')
+      if (this.status === 'scheduled') return this.$t('eventDetail.statusComingSoon')
+      if (this.status === 'completed') return this.$t('eventDetail.statusEnded')
+      if (this.status === 'cancelled') return this.$t('eventDetail.statusCancelled')
       // Checked ahead of the ticketTypes/anyTierOnSale fallbacks below —
       // a fan who's already secured a ticket shouldn't see a generic
       // "not available" label just because every tier they'd otherwise
@@ -253,10 +257,10 @@ export default {
     },
     saleNote () {
       if (!this.concert) return ''
-      if (this.concert.status === 'sold_out') return this.$t('eventDetail.saleNoteSoldOut')
-      if (this.concert.status === 'scheduled') return this.$t('eventDetail.saleNoteScheduled')
-      if (this.concert.status === 'completed') return this.$t('eventDetail.saleNoteCompleted')
-      if (this.concert.status === 'cancelled') return this.$t('eventDetail.saleNoteCancelled')
+      if (this.status === 'sold_out') return this.$t('eventDetail.saleNoteSoldOut')
+      if (this.status === 'scheduled') return this.$t('eventDetail.saleNoteScheduled')
+      if (this.status === 'completed') return this.$t('eventDetail.saleNoteCompleted')
+      if (this.status === 'cancelled') return this.$t('eventDetail.saleNoteCancelled')
       if (this.hasTicket) return this.$t('eventDetail.saleNoteAlreadyBought')
       if (this.hasWonLottery) return this.$t('eventDetail.saleNoteAlreadyWon')
       if (!this.anyTierOnSale) return this.$t('eventDetail.saleNoteUnavailable')

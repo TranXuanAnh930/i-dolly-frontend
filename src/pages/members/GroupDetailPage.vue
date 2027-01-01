@@ -20,11 +20,19 @@
         </div>
       </section>
 
-      <section class="block" v-if="events.length">
+      <section class="block" v-if="eventSections.upcoming.length">
         <h2 class="block__title">{{ $t('groupDetail.events') }}</h2>
         <div class="section-rule"></div>
         <div class="events-grid">
-          <EventCard v-for="event in events" :key="event.id" :event="event"/>
+          <EventCard v-for="event in eventSections.upcoming" :key="event.id" :event="event"/>
+        </div>
+      </section>
+
+      <section class="block" v-if="eventSections.past.length">
+        <h2 class="block__title">{{ $t('events.past') }}</h2>
+        <div class="section-rule"></div>
+        <div class="events-grid">
+          <EventCard v-for="event in eventSections.past" :key="event.id" :event="event"/>
         </div>
       </section>
 
@@ -47,6 +55,7 @@ import { parseISO } from 'date-fns'
 import { GroupsService } from '@/services/members/groups.service'
 import { paletteColorForId, contrastTextColor } from '@/utils/palette'
 import { formatDate } from '@/utils/format'
+import { splitByDate } from '@/utils/concertDate'
 import IdolCard from '@/components/IdolCard.vue'
 import EventCard from '@/components/EventCard.vue'
 import ReleaseCard from '@/components/ReleaseCard.vue'
@@ -79,6 +88,9 @@ export default {
     color () {
       const hex = this.group ? paletteColorForId(this.group.id) : '#cccccc'
       return { hex, text: contrastTextColor(hex) }
+    },
+    eventSections () {
+      return splitByDate(this.events)
     },
     debutLabel () {
       return this.group && this.group.debut_date ? formatDate(parseISO(this.group.debut_date), 'MMM d, yyyy') : null
