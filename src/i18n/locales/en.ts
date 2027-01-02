@@ -24,6 +24,8 @@ export default {
     server_busy: 'The site is very busy right now. Please try again in a moment.',
     bad_gateway: 'A service we depend on isn\'t responding. Please try again.',
     payment_gateway_unavailable: 'PayPal isn\'t responding right now. Nothing was charged or reserved; please try again.',
+    payment_in_progress: 'An earlier PayPal payment for this is still being processed. Please don\'t pay again; check History in a few minutes.',
+    payment_not_approved: 'This payment wasn\'t approved on PayPal, so nothing was charged. You can start the payment again.',
     invalid_image: 'That image can’t be used. Upload a JPEG, PNG, GIF or WebP file under 5 MB.',
     bad_request: 'That request couldn\'t be completed.',
     conflict: 'That conflicts with existing data.',
@@ -393,13 +395,14 @@ export default {
     unconfirmedTitle: 'We couldn\'t confirm your payment',
     unconfirmedNote: 'We lost contact while confirming this payment with PayPal, so it may or may not have gone through. Check History before trying again.',
     processingTitle: 'Your payment is being processed',
-    processingNote: 'PayPal accepted this payment but hasn\'t completed it yet, so it may still go through. Your order stays pending until it does. Please don\'t pay again; check History later.',
+    processingNote: 'PayPal hasn\'t confirmed this payment yet, so it may still go through. We keep checking, and your purchase stays reserved until we know. Please don\'t pay again; check History later.',
     viewDetails: 'View details'
   },
 
   paypalCancel: {
     title: 'Payment cancelled',
-    note: 'You cancelled before approving on PayPal, so nothing was charged and this checkout was cancelled. You can start over at any time.'
+    note: 'You cancelled before approving on PayPal, so nothing was charged and this checkout was cancelled. You can start over at any time.',
+    inProgressNote: 'This payment was already approved and is being taken, so it wasn\'t cancelled. Please don\'t pay again; check History in a few minutes.'
   },
 
   history: {
