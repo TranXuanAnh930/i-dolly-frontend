@@ -13,7 +13,9 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
-**Upgrading:** deploy the backend of the same release first. No setting is added or changed.
+## 1.8.0 — 2027-01-02
+
+**Upgrading:** deploy backend 1.8.0 first. No setting is added or changed.
 
 ### PayPal payments
 
