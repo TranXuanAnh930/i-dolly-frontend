@@ -48,14 +48,19 @@ import { useTicketsStore } from '@/store/events/tickets'
 import type { Payment } from '@/types/api'
 import { queryText } from '@/utils/query'
 
+// While PayPal hasn't answered, ask the backend again a few times before
+// saying "processing": its webhook may be settling this payment right now.
+const RECHECKS = 3
+const RECHECK_DELAY_MS = 2000
+
 type Outcome = 'success' | 'processing' | 'unconfirmed' | 'failed'
 
 const OUTCOMES: Record<Payment['status'], Outcome> = {
   success: 'success',
-  // PayPal took the capture but hasn't settled it (held for review, backend
-  // bugs.md #32). The money may still move and the order or ticket stays
-  // pending, so it is neither a success nor a failure, and the fan must not
-  // be told to pay again.
+  // No definite answer from PayPal yet (held for review, or its answer was
+  // lost). The money may still move and the order or ticket stays pending,
+  // so it is neither a success nor a failure, and the fan must not be told
+  // to pay again. The backend settles it later.
   pending: 'processing',
   failed: 'failed',
   cancelled: 'failed'
@@ -74,6 +79,7 @@ export default defineComponent({
   data () {
     return {
       capturing: true,
+      left: false,
       outcome: null as Outcome | null,
       orderId: null as string | null,
       ticketId: null as string | null,
@@ -89,6 +95,10 @@ export default defineComponent({
     }
   },
 
+  beforeUnmount () {
+    this.left = true
+  },
+
   async created () {
     const pgOrderId = queryText(this.$route.query.token)
     if (!pgOrderId) {
@@ -100,7 +110,7 @@ export default defineComponent({
 
     try {
       const response = await PaymentService.capturePaypal(pgOrderId)
-      const payment = response.data
+      const payment = await this.waitForAnswer(response.data)
       this.orderId = payment.order_id
       this.ticketId = payment.ticket_id
       this.outcome = OUTCOMES[payment.status]
@@ -141,6 +151,25 @@ export default defineComponent({
       }
     } finally {
       this.capturing = false
+    }
+  },
+
+  methods: {
+    async waitForAnswer (payment: Payment): Promise<Payment> {
+      let latest = payment
+      for (let i = 0; i < RECHECKS && latest.status === 'pending' && !this.left; i++) {
+        await new Promise(resolve => setTimeout(resolve, RECHECK_DELAY_MS))
+        try {
+          const response = payment.order_id
+            ? await PaymentService.getOrderStatus(payment.order_id)
+            : await PaymentService.getTicketStatus(payment.ticket_id as string)
+          // A lottery win can have several payments; only this one counts.
+          if (response.data.pg_order_id === payment.pg_order_id) latest = response.data
+        } catch {
+          // Still unknown: ask again, or leave it as "processing".
+        }
+      }
+      return latest
     }
   }
 })

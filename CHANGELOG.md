@@ -13,6 +13,17 @@ named `release X.Y.Z`. Releases before 1.5.0 are not listed here; see the `relea
 
 ## Unreleased
 
+**Upgrading:** deploy the backend of the same release first. No setting is added or changed.
+
+### PayPal payments
+
+- **Changed — the page after PayPal** (`PaypalReturnPage.vue`) asks for the payment's status up to three
+  more times while it is `pending`, so an answer that arrives seconds later is shown. Then it says the
+  payment is being processed.
+- **Fixed — the cancel page said "Payment cancelled" for a payment already being taken.** It now says the
+  payment is being processed and not to pay again.
+- **Added** messages for the backend's new error codes, `payment_in_progress` and `payment_not_approved`.
+
 ## 1.7.1 — 2027-01-01
 
 **Upgrading:** deploy backend 1.7.1 first. No setting is added or changed.

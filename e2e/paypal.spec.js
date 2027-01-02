@@ -36,6 +36,17 @@ test.describe('PayPal cancel page', () => {
     await expect.poll(() => ordersRefetchedAfter(api, 'POST payment/paypal/cancel/PG-123')).toBe(true)
   })
 
+  test('a payment that is already being taken is not called cancelled', async ({ page }) => {
+    await mockApi(page, {
+      user: users.fan,
+      routes: { 'POST payment/paypal/cancel/PG-123': apiError(409, 'payment_in_progress', 'In progress') }
+    })
+    await page.goto('/payment/paypal/cancel?token=PG-123')
+    await expect(page.getByRole('heading', { name: 'Your payment is being processed' })).toBeVisible()
+    await expect(page.getByText('it wasn\'t cancelled', { exact: false })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Payment cancelled' })).toHaveCount(0)
+  })
+
   test('a 404 (already resolved, e.g. a reload) still shows the page without an error', async ({ page }) => {
     const api = await mockApi(page, {
       user: users.fan,
@@ -71,18 +82,19 @@ test.describe('PayPal return page', () => {
     await expect.poll(() => ordersRefetchedAfter(api, 'POST payment/paypal/capture/PG-9')).toBe(true)
   })
 
-  // Backend bugs.md #32: PayPal took the capture but hasn't settled it.
-  for (const [kind, body, refetchKey] of [
-    ['order', { status: 'pending', order_id: 'o-1', ticket_id: null }, 'GET order/fetch_placed_order'],
-    ['ticket', { status: 'pending', order_id: null, ticket_id: 't-1' }, 'GET tickets/mine']
+  // PayPal hasn't given a definite answer, and doesn't while the page asks again.
+  for (const [kind, body, statusKey, refetchKey] of [
+    ['order', { status: 'pending', order_id: 'o-1', ticket_id: null, pg_order_id: 'PG-9' }, 'GET payment/status/order/o-1', 'GET order/fetch_placed_order'],
+    ['ticket', { status: 'pending', order_id: null, ticket_id: 't-1', pg_order_id: 'PG-9' }, 'GET payment/status/ticket/t-1', 'GET tickets/mine']
   ]) {
     test(`a pending capture (${kind}) says it is processing, not that it failed`, async ({ page }) => {
       const api = await mockApi(page, {
         user: users.fan,
-        routes: { 'POST payment/paypal/capture/PG-9': { delay: 300, body } }
+        routes: { 'POST payment/paypal/capture/PG-9': { delay: 300, body }, [statusKey]: { body } }
       })
       await page.goto('/payment/paypal/return?token=PG-9&PayerID=X')
-      await expect(page.getByRole('heading', { name: 'Your payment is being processed' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Your payment is being processed' })).toBeVisible({ timeout: 15000 })
+      expect(api.callsTo(statusKey)).toHaveLength(3)
       await expect(page.getByText('Please don\'t pay again; check History later.', { exact: false })).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Payment couldn\'t be completed' })).toHaveCount(0)
       await expect(page.getByText('Nothing was charged.', { exact: false })).toHaveCount(0)
@@ -91,6 +103,43 @@ test.describe('PayPal return page', () => {
       await expect.poll(() => api.callsTo(refetchKey).some(call => call.at >= capture.respondedAt)).toBe(true)
     })
   }
+
+  for (const [status, heading] of [['success', 'Payment successful!'], ['failed', 'Payment couldn\'t be completed']]) {
+    test(`an answer that arrives while the page waits is shown (${status})`, async ({ page }) => {
+      const payment = { order_id: 'o-1', ticket_id: null, pg_order_id: 'PG-9' }
+      await mockApi(page, {
+        user: users.fan,
+        routes: {
+          'POST payment/paypal/capture/PG-9': { body: { ...payment, status: 'pending' } },
+          'GET payment/status/order/o-1': { body: { ...payment, status } }
+        }
+      })
+      await page.goto('/payment/paypal/return?token=PG-9&PayerID=X')
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible({ timeout: 10000 })
+    })
+  }
+
+  test('another payment for the same lottery win is not taken for this one', async ({ page }) => {
+    const payment = { status: 'pending', order_id: null, ticket_id: 't-1', pg_order_id: 'PG-9' }
+    await mockApi(page, {
+      user: users.fan,
+      routes: {
+        'POST payment/paypal/capture/PG-9': { body: payment },
+        'GET payment/status/ticket/t-1': { body: { ...payment, status: 'cancelled', pg_order_id: 'PG-OLD' } }
+      }
+    })
+    await page.goto('/payment/paypal/return?token=PG-9&PayerID=X')
+    await expect(page.getByRole('heading', { name: 'Your payment is being processed' })).toBeVisible({ timeout: 15000 })
+  })
+
+  test('a payment that was never approved says nothing was charged', async ({ page }) => {
+    await mockApi(page, {
+      user: users.fan,
+      routes: { 'POST payment/paypal/capture/PG-9': apiError(409, 'payment_not_approved', 'Not approved') }
+    })
+    await page.goto('/payment/paypal/return?token=PG-9&PayerID=X')
+    await expect(page.getByText('This payment wasn\'t approved on PayPal, so nothing was charged.', { exact: false })).toBeVisible()
+  })
 
   test('a successful capture still refreshes History', async ({ page }) => {
     const api = await mockApi(page, {

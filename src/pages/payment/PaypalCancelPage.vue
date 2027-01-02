@@ -1,10 +1,19 @@
 <template>
-  <div class="paypal-cancel-page">
+  <UiPageLoader v-if="cancelling"/>
+
+  <div v-else class="paypal-cancel-page">
     <div class="wrapper content">
       <div class="confirmation">
-        <div class="confirmation__badge">&times;</div>
-        <h1 class="confirmation__title">{{ $t('paypalCancel.title') }}</h1>
-        <p class="confirmation__note">{{ $t('paypalCancel.note') }}</p>
+        <template v-if="inProgress">
+          <div class="confirmation__badge confirmation__badge--processing">!</div>
+          <h1 class="confirmation__title">{{ $t('paypalReturn.processingTitle') }}</h1>
+          <p class="confirmation__note">{{ $t('paypalCancel.inProgressNote') }}</p>
+        </template>
+        <template v-else>
+          <div class="confirmation__badge">&times;</div>
+          <h1 class="confirmation__title">{{ $t('paypalCancel.title') }}</h1>
+          <p class="confirmation__note">{{ $t('paypalCancel.note') }}</p>
+        </template>
         <div class="confirmation__actions">
           <router-link to="/history" class="confirmation__btn">{{ $t('ticketPurchase.viewHistory') }}</router-link>
           <router-link to="/events" class="confirmation__link">{{ $t('checkout.backToEvents') }}</router-link>
@@ -17,7 +26,9 @@
 <script lang="ts">
 import { defineComponent } from 'vue'
 
+import type { ApiError } from '@/services/apiError'
 import { PaymentService } from '@/services/payment/payment.service'
+import UiPageLoader from '@/components/progress-loaders/UiPageLoader.vue'
 import { useOrdersStore } from '@/store/store/orders'
 import { useTicketsStore } from '@/store/events/tickets'
 import { queryText } from '@/utils/query'
@@ -25,20 +36,35 @@ import { queryText } from '@/utils/query'
 // Lands here when the fan backs out on PayPal's own approval page instead
 // of finishing (docs/api-spec.md §6 steps 6-7). Tells the backend to cancel
 // the checkout right away, rather than leaving it pending until the fan's
-// next checkout cleans it up. The page shows the same thing whatever the
-// call returns: a 404 means the checkout was already resolved (a reload,
-// or a later checkout in another tab), and a network error still leaves
-// nothing charged.
+// next checkout cleans it up. One answer changes what the page says:
+// payment_in_progress means this payment was approved and is being taken,
+// so it is not cancelled. A 404 means the checkout was already resolved (a
+// reload, or a later checkout in another tab).
 export default defineComponent({
   name: 'PaypalCancelPage',
 
+  components: { UiPageLoader },
+
+  data () {
+    return {
+      cancelling: true,
+      inProgress: false
+    }
+  },
+
   async created () {
     const pgOrderId = queryText(this.$route.query.token)
-    if (!pgOrderId) return
+    if (!pgOrderId) {
+      this.cancelling = false
+      return
+    }
     try {
       await PaymentService.cancelPaypal(pgOrderId)
-    } catch {
-      // 404 = already resolved; anything else is non-fatal here, see above.
+    } catch (err) {
+      // Anything else is non-fatal here, see above.
+      this.inProgress = (err as ApiError).is('payment_in_progress')
+    } finally {
+      this.cancelling = false
     }
     // The orders/tickets stores are a once-per-session cache that may hold
     // this checkout's pre-payment "pending" snapshot (see
@@ -89,6 +115,10 @@ export default defineComponent({
   align-items: center;
   justify-content: center;
   margin-bottom: 8px;
+
+  &--processing {
+    background: #d98e04;
+  }
 }
 
 .confirmation__title {
